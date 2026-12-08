@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shelves Backend Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Kalam:wght@400;700&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  a technical documentary for a panel of engineers: calm, exact, a little handmade
+   IDEA   an engineer's notebook bound into the Shelves app: paper pages for decisions, walnut "machine room" pages for systems
+   PICTURE each slide is one mechanism drawn large; requests travel as ember dots on traced wires, books stand in for data
+   COLOUR paper #F5EEDF and walnut #2E231E grounds, ember #C24300 (the app's) for the request and the decision, brass for raw bytes
+   TYPE   Playfair Display (the app's display face) + DM Sans (the app's text face), JetBrains Mono for routes, Caveat for margin notes
+   LAYOUT fixed 1600x900 stage scaled to the window; title top-left, mechanism fills the rest; chapter spines on a shelf at bottom right */
+:root{--paper:#F5EEDF;--paper2:#EDE2CB;--card:#FFFBF2;--ink:#1F1B18;--ink2:#4A423B;--graphite:#6B6157;--ember:#C24300;--ember2:#E0662A;--walnut:#2E231E;--walnut2:#3A2C25;--night:#1C1F33;--brass:#D9A441;--sage:#5E7D63;--cream:#F3EBDD;--sticky:#FBEFC4;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#15110F;overflow:hidden;font-family:'DM Sans',system-ui,sans-serif;color:var(--ink)}
+#stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center;overflow:hidden;background:var(--paper)}
+.slide{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .55s ease,visibility .55s;overflow:hidden}
+.slide.on{opacity:1;visibility:visible}
+.paper{background:var(--paper);color:var(--ink)}
+.paper::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='320'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .18 0 0 0 .10 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");z-index:0}
+.grid{background-color:var(--paper);background-image:linear-gradient(rgba(107,97,87,.11) 1px,transparent 1px),linear-gradient(90deg,rgba(107,97,87,.11) 1px,transparent 1px);background-size:32px 32px;background-position:-1px -1px}
+.grid::after{content:"";position:absolute;left:64px;top:0;bottom:0;width:2px;background:rgba(194,67,0,.28);pointer-events:none}
+.wood{background:radial-gradient(120% 90% at 30% 20%,#3A2C25 0%,#2E231E 55%,#241B17 100%);color:var(--cream)}
+.navy{background:radial-gradient(120% 90% at 30% 15%,#272B45 0%,#1C1F33 60%,#161828 100%);color:var(--cream)}
+.wood::before,.navy::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.012) 0 2px,transparent 2px 7px);z-index:0}
+.abs{position:absolute}
+.z{position:absolute;inset:0}
+svg.wires,svg.fx{position:absolute;inset:0;width:1600px;height:900px;pointer-events:none;overflow:visible}
+svg.wires{z-index:1}
+svg.fx{z-index:5}
+.lay{position:absolute;z-index:3}
+.ttl{position:absolute;left:96px;top:60px;width:1408px;margin:0;font:600 58px/1.04 'Playfair Display',Georgia,serif;letter-spacing:-.02em;z-index:3;text-wrap:balance}
+.ttl i{font-weight:500}
+.kick{position:absolute;left:100px;top:22px;font:600 30px/1 'Caveat',cursive;color:var(--ember);z-index:3}
+.wood .kick,.navy .kick{color:#F08A4B}
+.hand{font-family:'Caveat',cursive;font-weight:600;color:var(--ember);line-height:1.08}
+.wood .hand,.navy .hand{color:#F2A06C}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.body{font:400 22px/1.45 'DM Sans',system-ui,sans-serif}
+.hid{opacity:0}
+.wipe{clip-path:inset(0 100% 0 0)}
+.wire{fill:none;stroke:rgba(243,235,221,.16);stroke-width:1.6;stroke-dasharray:3 7}
+.paper .wire,.grid .wire{stroke:rgba(31,27,24,.18)}
+.node{position:absolute;z-index:3;border-radius:14px;padding:14px 18px;font:600 21px/1.15 'DM Sans',sans-serif}
+.node small{display:block;font:400 14px/1.3 'JetBrains Mono',monospace;opacity:.78;margin-top:6px;font-weight:400}
+.n-api{background:var(--ember);color:#FFF3E8;box-shadow:0 16px 34px -16px rgba(194,67,0,.75)}
+.n-ext{border:2px dashed rgba(243,235,221,.5);color:var(--cream);background:rgba(255,255,255,.025)}
+.paper .n-ext,.grid .n-ext{border-color:rgba(31,27,24,.45);color:var(--ink);background:rgba(255,255,255,.35)}
+.n-db{background:#3D2F28;color:var(--cream);border:1.5px solid rgba(243,235,221,.22)}
+.n-client{background:var(--paper);color:var(--ink)}
+.tbl{position:absolute;z-index:3;border-radius:10px;background:rgba(0,0,0,.22);border:1px solid rgba(243,235,221,.18);padding:10px 12px;font:500 15px/1.3 'JetBrains Mono',monospace;color:var(--cream)}
+.tbl .h{opacity:.7;font-size:14px;margin-bottom:8px}
+.row{background:rgba(243,235,221,.09);border-radius:6px;padding:7px 9px;margin-top:6px;font-size:14px}
+.chip{display:inline-block;font:500 14px/1 'JetBrains Mono',monospace;padding:6px 9px;border-radius:7px;background:rgba(243,235,221,.1);margin:4px 6px 0 0}
+.paper .chip,.grid .chip{background:rgba(31,27,24,.07)}
+.sticky{position:absolute;z-index:3;background:var(--sticky);box-shadow:0 18px 30px -18px rgba(60,40,20,.55),0 2px 0 rgba(0,0,0,.04);padding:22px 26px;color:var(--ink)}
+.sticky::before{content:"";position:absolute;left:50%;top:-12px;width:110px;height:26px;margin-left:-55px;background:rgba(255,255,255,.55);box-shadow:0 1px 2px rgba(0,0,0,.08);transform:rotate(-2deg)}
+.cardx{position:absolute;z-index:3;background:var(--card);border-radius:6px;box-shadow:0 22px 40px -26px rgba(60,40,20,.6);background-image:linear-gradient(rgba(194,67,0,.55),rgba(194,67,0,.55)),repeating-linear-gradient(transparent 0 37px,rgba(70,110,160,.16) 37px 38px);background-size:100% 3px,100% 100%;background-repeat:no-repeat,repeat;background-position:0 64px,0 64px;padding:20px 28px}
+.cardx h3{margin:0 0 48px;font:600 40px/1 'Playfair Display',serif;letter-spacing:-.01em}
+.cardx p{margin:0;font:400 22px/38px 'DM Sans',sans-serif}
+.cardx .src{position:absolute;left:28px;bottom:18px;font:400 14px 'JetBrains Mono',monospace;color:var(--graphite)}
+.panel{position:absolute;z-index:3;border-radius:16px;background:rgba(255,255,255,.045);border:1px solid rgba(243,235,221,.14);padding:22px 24px;color:var(--cream)}
+.panel h4{margin:0 0 10px;font:600 24px/1.2 'DM Sans',sans-serif}
+.panel p{margin:0 0 12px;font:400 19px/1.45 'DM Sans',sans-serif;color:rgba(243,235,221,.86)}
+.panel pre{margin:6px 0 12px;font:400 14.5px/1.5 'JetBrains Mono',monospace;color:#F6D9B8;white-space:pre-wrap}
+.ed{position:absolute;z-index:3;width:164px;height:186px;border-radius:10px;background:#F7F0E2;color:var(--ink);padding:10px;box-shadow:0 12px 22px -14px rgba(0,0,0,.7)}
+.ed .cv{position:absolute;left:10px;top:10px;width:40px;height:58px;border-radius:3px}
+.ed .cv.none{background:repeating-linear-gradient(135deg,rgba(31,27,24,.16) 0 4px,transparent 4px 8px);border:1px dashed rgba(31,27,24,.35)}
+.ed .ix{position:absolute;right:10px;top:9px;font:500 14px 'JetBrains Mono',monospace;color:var(--ember)}
+.ed .t{position:absolute;left:10px;right:8px;top:76px;font:600 16px/1.15 'DM Sans',sans-serif}
+.ed .tag{position:absolute;left:58px;top:30px;font:500 13px/1.25 'JetBrains Mono',monospace;color:var(--ember);opacity:0}
+.ed .m{position:absolute;left:10px;bottom:32px;font:400 13px 'JetBrains Mono',monospace;color:var(--ink2)}
+.ed .s{position:absolute;left:10px;bottom:9px;font:400 13px 'JetBrains Mono',monospace;color:var(--graphite)}
+.ed .s b{color:var(--sage)}
+.ed.fr{outline:3px solid #F2A06C;outline-offset:2px}
+.log{font:400 13px/1.5 'JetBrains Mono',monospace;color:rgba(243,235,221,.82);margin-top:8px}
+.log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.desk{position:absolute;z-index:3;width:230px;height:380px;border-radius:14px;background:rgba(255,255,255,.55);border:1.5px solid rgba(31,27,24,.16);padding:16px}
+.desk h5{margin:0;font:600 24px 'DM Sans',sans-serif}
+.desk .sub{font:400 14px 'JetBrains Mono',monospace;color:var(--graphite);margin-top:4px}
+.desk.off{background:repeating-linear-gradient(135deg,rgba(31,27,24,.06) 0 8px,transparent 8px 16px),rgba(255,255,255,.25);color:rgba(31,27,24,.5)}
+.item{position:absolute;z-index:4;width:200px;height:48px;border-radius:9px;background:var(--card);border:1.5px solid rgba(31,27,24,.18);box-shadow:0 8px 16px -12px rgba(0,0,0,.5);font:500 17px/48px 'DM Sans',sans-serif;padding-left:38px;color:var(--ink)}
+.item::before{content:"";position:absolute;left:14px;top:17px;width:13px;height:13px;border-radius:50%;background:var(--c,#C24300)}
+.mock{position:absolute;z-index:3;border-radius:14px;background:#fff;box-shadow:0 30px 60px -34px rgba(40,25,15,.65),0 0 0 1px rgba(31,27,24,.08);overflow:hidden;font-family:'DM Sans',sans-serif;color:#212121}
+.cursor{position:absolute;z-index:9;width:26px;height:34px;pointer-events:none}
+.ring{position:absolute;z-index:8;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid var(--ember);opacity:0;pointer-events:none}
+.board{background:#FCFBF7;color:#1E1E1E}
+.board::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(rgba(30,30,30,.13) 1px,transparent 1.2px);background-size:24px 24px;z-index:0}
+.xk{font-family:'Kalam','Caveat',cursive;color:#1E1E1E}
+.xl{position:absolute;z-index:4;font:700 23px/1.15 'Kalam',cursive;text-align:center;color:#1E1E1E}
+.xl small{display:table;margin:6px auto 0;font:500 15px/1.3 'JetBrains Mono',monospace;color:#1E1E1E;padding:2px 6px;border-radius:4px;background:rgba(255,255,255,.88)}
+.board .wire{stroke:rgba(30,30,30,.5);stroke-width:2;stroke-dasharray:5 6}
+#rail{position:absolute;right:56px;bottom:22px;height:64px;display:flex;align-items:flex-end;gap:5px;z-index:20;pointer-events:none}
+#rail .sp{width:15px;border-radius:2px 2px 1px 1px;transition:transform .5s cubic-bezier(.3,1.4,.5,1),opacity .4s;opacity:.55}
+#rail .sp.on{transform:translateY(-10px);opacity:1}
+#rail .plank{position:absolute;left:-10px;right:-10px;bottom:-4px;height:4px;border-radius:2px;background:rgba(120,90,60,.55)}
+#chap{position:absolute;right:186px;bottom:30px;z-index:20;font:600 26px 'Caveat',cursive;color:var(--ember);pointer-events:none;transition:opacity .4s}
+#num{position:absolute;left:96px;bottom:26px;z-index:20;font:400 14px 'JetBrains Mono',monospace;color:rgba(107,97,87,.85);pointer-events:none}
+#stage.dark #num{color:rgba(243,235,221,.45)}
+#stage.dark #chap{color:#F2A06C}
+#notes{position:absolute;left:0;right:0;bottom:0;z-index:30;background:rgba(21,17,15,.94);color:var(--cream);font:400 21px/1.5 'DM Sans',sans-serif;padding:20px 96px 26px;transform:translateY(100%);transition:transform .35s ease}
+#notes.on{transform:none}
+#notes b{color:#F2A06C;font-weight:600}
+#hint{position:absolute;right:56px;top:24px;z-index:25;font:400 14px 'JetBrains Mono',monospace;color:var(--graphite);transition:opacity 1s;pointer-events:none}
+#tap{position:fixed;inset:0;z-index:1}
+#stage{z-index:2}
+@media (prefers-reduced-motion:reduce){.slide{transition:none}}
+</style>
+</head>
+<body>
+<div id="tap"></div>
+<div id="stage">
+  <div id="slides"></div>
+  <div id="num"></div>
+  <div id="chap"></div>
+  <div id="rail"><div class="plank"></div></div>
+  <div id="hint">→ / space: next step · ← back · N notes · F fullscreen</div>
+  <div id="notes"></div>
+</div>
+<script>
+{
+/* ---------- tiny toolkit ---------- */
+const NS='http://www.w3.org/2000/svg';
+const sv=(tag,a={},p)=>{const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+let seed=7;
+const rnd=()=>((seed=seed*16807%2147483647)-1)/2147483646;
+const jit=a=>(rnd()-.5)*2*a;
+const f1=n=>n.toFixed(1);
+function rLine(x1,y1,x2,y2,a=2){const mx=(x1+x2)/2+jit(a*1.6),my=(y1+y2)/2+jit(a*1.6);return `M${f1(x1+jit(a))} ${f1(y1+jit(a))} Q${f1(mx)} ${f1(my)} ${f1(x2+jit(a))} ${f1(y2+jit(a))}`}
+function rRect(x,y,w,h,a=2){const o=5;return [rLine(x-o,y,x+w+o*.4,y,a),rLine(x+w,y-o,x+w,y+h+o*.4,a),rLine(x+w+o,y+h,x-o*.4,y+h,a),rLine(x,y+h+o,x,y-o*.4,a)].join(' ')}
+function cat(p){let d=`M${f1(p[0][0])} ${f1(p[0][1])}`;for(let i=0;i<p.length-1;i++){const p0=p[i-1]||p[i],p1=p[i],p2=p[i+1],p3=p[i+2]||p2;d+=` C${f1(p1[0]+(p2[0]-p0[0])/6)} ${f1(p1[1]+(p2[1]-p0[1])/6)} ${f1(p2[0]-(p3[0]-p1[0])/6)} ${f1(p2[1]-(p3[1]-p1[1])/6)} ${f1(p2[0])} ${f1(p2[1])}`}return d}
+function rEll(cx,cy,rx,ry,turns=1.12){const pts=[],n=30,s=rnd()*6.28;for(let i=0;i<=n;i++){const t=s+i/n*turns*6.283,k=1+jit(.035);pts.push([cx+Math.cos(t)*rx*k,cy+Math.sin(t)*ry*k])}return cat(pts)}
+function rArrow(x1,y1,x2,y2,bend=0,hs=15){const mx=(x1+x2)/2,my=(y1+y2)/2,dx=x2-x1,dy=y2-y1,l=Math.hypot(dx,dy)||1,cx=mx-dy/l*bend,cy=my+dx/l*bend,an=Math.atan2(y2-cy,x2-cx);const h1=[x2-hs*Math.cos(an-.45),y2-hs*Math.sin(an-.45)],h2=[x2-hs*Math.cos(an+.45),y2-hs*Math.sin(an+.45)];return `M${f1(x1)} ${f1(y1)} Q${f1(cx+jit(2))} ${f1(cy+jit(2))} ${f1(x2)} ${f1(y2)} M${f1(h1[0])} ${f1(h1[1])} L${f1(x2)} ${f1(y2)} L${f1(h2[0])} ${f1(h2[1])}`}
+function rCross(x,y,w,h){return rLine(x,y,x+w,y+h,4)+' '+rLine(x+w,y+8,x+8,y+h,4)}
+function rUnder(x,y,w){return rLine(x,y,x+w,y+jit(3),2.5)+' '+rLine(x+w*.08,y+7,x+w*.92,y+5,2)}
+const rp=(svg,d,o={})=>sv('path',{d,fill:'none',stroke:o.c||'currentColor','stroke-width':o.w||2.4,'stroke-linecap':'round','stroke-linejoin':'round',...(o.dash?{'stroke-dasharray':o.dash}:{}),style:o.show?'':'opacity:0'},svg);
+
+/* ---------- animation engine ---------- */
+const E={instant:false,timers:[],packets:new Set(),tw:new Set()};
+function after(ms,fn){if(E.instant||ms<=0){fn();return}const t={due:performance.now()+ms,fn};t.id=setTimeout(()=>{const i=E.timers.indexOf(t);if(i>-1)E.timers.splice(i,1);fn()},ms);E.timers.push(t)}
+function tw(el,st,dur=700,delay=0,ease='cubic-bezier(.22,.8,.24,1)'){if(!el)return;if(E.instant){el.style.transition='none';Object.assign(el.style,st);return}el.style.transition=`all ${dur}ms ${ease} ${delay}ms`;el.getBoundingClientRect();Object.assign(el.style,st);E.tw.add(el)}
+const set=(el,st)=>{if(!el)return;el.style.transition='none';Object.assign(el.style,st)};
+const show=(el,dur=500,delay=0)=>tw(el,{opacity:1},dur,delay);
+const hide=(el,dur=400,delay=0)=>tw(el,{opacity:0},dur,delay);
+const wipe=(el,dur=900,delay=0)=>tw(el,{clipPath:'inset(0 0% 0 0)',opacity:1},dur,delay,'cubic-bezier(.4,0,.3,1)');
+function draw(el,dur=900,delay=0){if(!el)return;const L=el.getTotalLength();set(el,{strokeDasharray:L+' '+L,strokeDashoffset:L,opacity:1});tw(el,{strokeDashoffset:0},dur,delay,'cubic-bezier(.45,.05,.3,1)')}
+function flush(){E.instant=true;let guard=0;while(E.timers.length&&guard++<5000){E.timers.sort((a,b)=>a.due-b.due);const t=E.timers.shift();clearTimeout(t.id);t.fn()}for(const p of [...E.packets])p.finish();for(const el of E.tw)el.style.transition='none';E.tw.clear();E.instant=false}
+function swap(el,html,dur=260){if(E.instant){el.innerHTML=html;el.style.opacity=1;return}tw(el,{opacity:0},dur);after(dur,()=>{el.innerHTML=html;tw(el,{opacity:1},dur+80)})}
+function type(el,text,cps=90){if(E.instant){el.textContent=text;return}el.textContent='';let i=0;const step=()=>{i=Math.min(text.length,i+3);el.textContent=text.slice(0,i);if(i<text.length)after(3000/cps,step)};step()}
+function count(el,to,dur=1200){if(E.instant){el.textContent=to;return}const t0=performance.now();const f=n=>{const t=Math.min(1,(n-t0)/dur);el.textContent=Math.round(to*(1-Math.pow(1-t,3)));if(t<1&&!E.instant)requestAnimationFrame(f);else el.textContent=to};requestAnimationFrame(f)}
+function packet(path,o={}){
+  const fx=o.fx;const L=path.getTotalLength();const col=o.color||'#E8662A';let trail=null;
+  const end=()=>{if(trail){if(o.keep===0)trail.remove();else tw(trail,{opacity:o.keep??.22},600)}o.onDone&&o.onDone()};
+  const start=()=>{
+    if(o.trail!==false){trail=sv('path',{d:path.getAttribute('d'),fill:'none',stroke:o.tc||col,'stroke-width':o.tw||2.6,'stroke-linecap':'round'},fx)}
+    if(E.instant){end();return}
+    if(trail){trail.style.strokeDasharray=L+' '+L;trail.style.strokeDashoffset=L}
+    const g=sv('g',{},fx);
+    if(o.shape==='bytes'){sv('rect',{x:-19,y:-14,width:38,height:28,rx:5,fill:'#D9A441'},g);sv('path',{d:'M-11 6 L-3 -3 L3 3 L7 -1 L12 6 Z',fill:'#7A5A1E'},g)}
+    else{sv('circle',{r:20,fill:col,opacity:.16},g);sv('circle',{r:o.r||8.5,fill:col},g)}
+    if(o.label){const w=o.label.length*8.1+20;const lg=sv('g',{transform:`translate(${o.lx??16},${o.ly??-36})`},g);sv('rect',{width:w,height:25,rx:6,fill:'#14100E',opacity:.93},lg);const t=sv('text',{x:10,y:17,'font-family':'JetBrains Mono,monospace','font-size':13.5,fill:'#F6E7D3'},lg);t.textContent=o.label}
+    const dur=o.dur||1050,t0=performance.now();let fin=false;
+    const obj={finish(){if(fin)return;fin=true;g.remove();if(trail){trail.style.transition='none';trail.style.strokeDashoffset=0}E.packets.delete(obj);end()}};
+    E.packets.add(obj);
+    const ez=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+    const tick=n=>{if(fin)return;const t=Math.min(1,(n-t0)/dur),e=ez(t),p=path.getPointAtLength(L*e);g.setAttribute('transform',`translate(${f1(p.x)},${f1(p.y)})`);if(trail)trail.style.strokeDashoffset=L*(1-e);if(t<1)requestAnimationFrame(tick);else obj.finish()};
+    requestAnimationFrame(tick)};
+  after(o.delay||0,start)}
+function chain(list,fin){const run=i=>{if(i>=list.length){fin&&fin();return}const[p,o]=list[i];packet(p,{...o,onDone:()=>{o.then&&o.then();run(i+1)}})};run(0)}
+
+/* ---------- markup helpers ---------- */
+const N=(k,cls,x,y,w,h,t,s='')=>`<div class="node ${cls}" data-k="${k}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"><b>${t}</b>${s?`<small>${s}</small>`:''}</div>`;
+const W=(k,d)=>`<path class="wire" data-k="${k}" d="${d}"/>`;
+const A=(k,x,y,w,html,cls='',st='')=>`<div class="abs ${cls}" data-k="${k}" style="left:${x}px;top:${y}px;${w?`width:${w}px;`:''}z-index:4;${st}">${html}</div>`;
+const CUR=`<svg class="cursor" data-k="cursor" viewBox="0 0 26 34"><path d="M2 2 L2 27 L8.5 21 L13 31 L17 29 L12.7 19.5 L21 19.5 Z" fill="#1F1B18" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><div class="ring" data-k="ring"></div>`;
+
+/* ---------- slides ---------- */
+const CH=[['Foundations','#6B6157'],['Catalogue','#C24300'],['Media','#D9A441'],['Admin','#5E7D63'],['Auth','#3A4270'],['Social','#8C4A2F']];
+const S=[];
+
+/* 1 COVER */
+S.push({theme:'paper',ch:-1,steps:0,
+notes:`<b>~15s.</b> I'm John, one of the backend engineers on Shelves. I'll walk through four parts of the backend I built, showing how each one works and why it works that way. The web and mobile apps are the frontend team's work.`,
+html:()=>`
+<div class="kick" style="top:110px">contributions and architectural decisions</div>
+<h1 class="abs" style="left:96px;top:150px;width:820px;margin:0;font:600 100px/.98 'Playfair Display',serif;letter-spacing:-.03em;z-index:3">Building<br>Shelves.</h1>
+<div class="abs" style="left:96px;top:362px;width:820px;margin:0;font:600 100px/.98 'Playfair Display',serif;letter-spacing:-.03em;color:var(--ember);z-index:3">John<br>Akindipe</div>
+<p class="abs body" style="left:100px;top:616px;width:720px;font-size:27px;line-height:1.4;margin:0;z-index:3">How the catalogue, media, moderation and notifications behind Shelves work, and why they're built that way.</p>
+<div class="abs mono" style="left:100px;top:742px;font-size:15px;color:var(--graphite);z-index:3">Shelves · Node.js · Express · TypeScript · Prisma · PostgreSQL · Supabase</div>
+<svg class="fx" viewBox="0 0 1600 900"></svg>
+<div class="abs hand wipe" data-k="note" style="left:1170px;top:690px;font-size:34px;z-index:6">different chapters, one shelf</div>`,
+init(r){const fx=r.fx;seed=11;
+  r.plank=[rp(fx,rLine(900,640,1490,640,1.5),{c:'#3A2C25',w:3}),rp(fx,rLine(905,662,1485,662,1.5),{c:'#3A2C25',w:3}),rp(fx,rLine(940,662,948,700,1)+' '+rLine(1440,662,1432,700,1),{c:'#3A2C25',w:3})];
+  const books=[[960,74,300,'#C24300','Catalogue'],[1042,84,345,'#3A2C25','Media'],[1134,76,286,'#5E7D63','Admin'],[1218,72,326,'#2B2F55','Social']];
+  r.books=books.map(([x,w,h,c,l])=>{const g=sv('g',{style:'opacity:0'},fx);sv('rect',{x,y:640-h,width:w,height:h,rx:3,fill:c},g);sv('rect',{x:x+8,y:640-h+18,width:w-16,height:3,fill:'rgba(255,255,255,.35)'},g);sv('rect',{x:x+8,y:640-30,width:w-16,height:3,fill:'rgba(255,255,255,.35)'},g);const t=sv('text',{x:x+w/2+11,y:640-h/2,'text-anchor':'middle',transform:`rotate(-90 ${x+w/2} ${640-h/2})`,'font-family':'Playfair Display,serif','font-style':'italic','font-size':31,fill:'#F7EEDF'},g);t.textContent=l;return g});
+  r.plant=rp(fx,'M1352 640 L1344 590 L1420 590 L1412 640 Z M1382 590 C1372 540 1340 520 1322 512 M1382 590 C1386 540 1404 506 1430 494 M1382 590 C1380 560 1376 530 1386 470 M1386 470 C1398 480 1400 500 1394 514 M1322 512 C1340 508 1356 520 1360 538 M1430 494 C1424 512 1410 522 1398 524',{c:'#5E7D63',w:2.6});
+  r.arrow=rp(fx,rArrow(1160,700,1100,668,14),{c:'#C24300',w:2.4});},
+intro(r){r.plank.forEach((p,i)=>draw(p,700,i*120));r.books.forEach((b,i)=>{set(b,{transform:'translateY(-520px)',opacity:0});tw(b,{transform:'translateY(0)',opacity:1},900,500+i*170,'cubic-bezier(.3,1.35,.5,1)')});draw(r.plant,1100,1300);draw(r.arrow,500,1700);wipe(r.q('note'),900,1800)},
+step:[]});
+
+/* 1b/1c CONTRIBUTION TIMELINE */
+const PER=[["Weeks 1–3", "8–28 Sep", 22, ["Project scaffolding, Sentry, Prisma on Supabase", "CI: migrations deploy only from staging or main", "Book search via ISBNdb, normalised results", "Personal library CRUD (user books)", "Highlights (likes) on books and shelves"]], ["Weeks 4–6", "29 Sep – 19 Oct", 39, ["Supabase Storage, signed audio URLs", "Shelf customisation, validated on the server", "Email-confirm redirects, mobile OTP sign-up", "Author search and linking", "Image pipeline: Supabase → Cloudinary", "Admin bootstrap, invites, round-robin assignment"]], ["Weeks 7–9", "20 Oct – 9 Nov", 52, ["Admin endpoints: feedback, contact, submissions, metrics", "Thought, profile and shelf reports", "Book correction flags with audited edits", "Reading data: page counts, notes on books", "Notifications for likes, comments, follows", "Profile-picture pipeline · two ADRs"]], ["Weeks 10–12", "10–30 Nov", 23, ["Onboarding status, user posts, profile counts", "One-level replies to thoughts", "Message-request notifications, single read", "Theme preference, resend admin invite", "Secure email change on web and mobile", "Publication details · author search with Gemini"]], ["Week 13", "1–7 Dec, so far", 15, ["Libraries: schema, permissions, CRUD", "Membership and invites", "Library shelves, books, notes and pins", "Book suggestions with an accept flow", "Library notifications and reading table", "Library chat"]]];
+const COLC=['#6B6157','#C24300','#D9A441','#5E7D63','#2B2F55'];
+function perSlide(ids,title,notes){return {theme:'paper',ch:-1,steps:0,notes,
+html:()=>{const n=ids.length,cw=n===3?440:660,gap=n===3?56:88;return `<div class="kick">contributions · every three weeks</div><h2 class="ttl">${title}</h2>
+<div class="abs" style="left:96px;right:96px;top:446px;height:6px;border-radius:3px;background:#8A6A4E;z-index:3"></div>
+${ids.map((id,j)=>{const [w,d,c,items]=PER[id];const x=96+j*(cw+gap),h=c*4.4;return `<div class="abs" data-k="sp${j}" style="left:${x}px;top:${446-h}px;width:64px;height:${h}px;border-radius:4px 4px 1px 1px;background:${COLC[id]};z-index:3;transform-origin:bottom;box-shadow:inset -8px 0 0 rgba(0,0,0,.14)"></div>
+<div class="abs" style="left:${x+88}px;top:${300}px;width:${cw-88}px;z-index:3"><div style="font:600 30px 'Playfair Display',serif">${w}</div><div class="mono" style="font-size:15px;color:var(--graphite);margin-top:4px">${d}</div><div style="font:600 54px/1 'Playfair Display',serif;color:${COLC[id]};margin-top:12px" data-k="n${j}">0</div><div class="mono" style="font-size:14px;color:var(--graphite)">commits</div></div>
+<div class="abs hid" data-k="l${j}" style="left:${x}px;top:478px;width:${cw}px;z-index:3;font:400 20px/1.35 'DM Sans',sans-serif;color:var(--ink2)">${items.map(t=>`<div style="padding:5px 0 5px 18px;position:relative"><span style="position:absolute;left:0;top:5px;color:${COLC[id]}">●</span>${t}</div>`).join('')}</div>`}).join('')}
+<div class="abs mono" style="left:96px;top:832px;font-size:13px;color:var(--graphite);z-index:4">commits by JohnAkindipe on staging, merge commits excluded · spine height = commits</div>`},
+init(r){},intro(r){ids.forEach((id,j)=>{set(r.q('sp'+j),{transform:'scaleY(0)'});tw(r.q('sp'+j),{transform:'scaleY(1)'},900,j*250,'cubic-bezier(.3,1.2,.5,1)');after(j*250,()=>count(r.q('n'+j),PER[id][2],900));show(r.q('l'+j),600,500+j*250)})},step:[]}}
+S.push(perSlide([0,1,2],'Weeks 1–9: <i>from scaffolding to the admin desk.</i>',`<b>~20s.</b> Here's my work in three-week blocks. The first three weeks were groundwork and the core book flow. Weeks four to six were media pipelines, auth and the admin foundations. Weeks seven to nine were my busiest, at 52 commits: moderation, reports, reading data and notifications.`));
+S.push(perSlide([3,4],'Weeks 10–13: <i>polish, then Libraries.</i>',`<b>~15s.</b> In weeks ten to twelve I finished off profiles, replies, email change and the Gemini author search. This past week has gone into Libraries, a shared space with members, shelves, suggestions, a reading table and chat.`));
+
+/* 2 FOUNDATIONS */
+S.push({theme:'grid',ch:0,steps:0,
+notes:`<b>~15s.</b> The first weeks were the groundwork: I set up the project's core scaffolding, connected Prisma to our PostgreSQL database on Supabase, which also gives us Auth and Storage, added Sentry, set up CI so migrations deploy on pushes to staging or main to their respective databases, and deployed the server on Render. In total I've made 151 commits and had 51 pull requests merged.`,
+html:()=>`
+<h2 class="ttl" style="left:100px">Groundwork.</h2>
+<div class="abs hand wipe" data-k="d" style="left:104px;top:138px;font-size:32px;color:var(--graphite);z-index:4">Setting up project's core scaffolding</div>
+<div class="abs hand hid" data-k="rl" style="left:322px;top:248px;font-size:30px;color:var(--ember);z-index:4">deployed on <b style="font-weight:600">Render</b></div>
+<svg class="fx" viewBox="0 0 1600 900" style="color:#3B342E"></svg>
+${A('t1',330,350,300,'<b style="font:600 23px DM Sans">Express + TypeScript API</b>','hid','text-align:center')}
+${A('t2',330,540,300,'<b style="font:600 23px DM Sans">Prisma</b>','hid','text-align:center')}
+${A('t3',350,696,260,'<b style="font:600 23px DM Sans">Supabase</b><div class="mono" style="font-size:14px;color:var(--graphite);margin-top:6px">PostgreSQL · Auth · Storage</div>','hid','text-align:center')}
+${A('t5',100,342,170,'<b style="font:600 23px DM Sans">Sentry</b><div class="mono" style="font-size:15px;color:var(--graphite);margin-top:6px">errors</div>','hid','text-align:center')}
+${A('t6',100,578,200,'<b style="font:600 21px DM Sans">GitHub Actions</b><div class="mono" style="font-size:15px;color:var(--graphite);margin-top:6px">CI</div>','hid','text-align:center')}
+<div class="abs" style="left:1080px;top:170px;z-index:4;font:600 170px/1 'Playfair Display',serif;color:var(--ember);letter-spacing:-.04em"><span data-k="big">0</span></div>
+<div class="abs body hid" data-k="cap" style="left:1090px;top:345px;width:420px;z-index:4;font-size:25px">commits</div>
+<div class="abs" style="left:1080px;top:385px;z-index:4;font:600 170px/1 'Playfair Display',serif;color:var(--ember);letter-spacing:-.04em"><span data-k="big2">0</span></div>
+<div class="abs body hid" data-k="cap2" style="left:1090px;top:560px;width:420px;z-index:4;font-size:25px">merged pull requests<div class="mono" style="font-size:14px;color:var(--graphite);margin-top:6px">9 Sep – 7 Dec · excluding merge commits</div></div>
+<div class="sticky hid" data-k="st" style="left:690px;top:640px;width:380px;transform:rotate(1.6deg)"><div class="hand" style="font-size:31px;color:var(--ink)">migrations deploy on pushes to <u>staging</u> or <u>main</u> to their respective DBs</div></div>`,
+init(r){const fx=r.fx;seed=23;
+  r.box=[rp(fx,rRect(330,330,300,96)),rp(fx,rRect(330,520,300,70)),rp(fx,'M350 672 C350 655 610 655 610 672 C610 689 350 689 350 672 M350 672 L350 772 C350 790 610 790 610 772 L610 672'),rp(fx,rRect(100,330,170,96)),rp(fx,rRect(100,560,200,96))];
+  r.render=rp(fx,rRect(312,294,340,316,1.6),{c:'#C24300',w:2.2,dash:'9 8'});
+  r.arr=[rp(fx,rArrow(480,430,480,516,4)),rp(fx,rArrow(480,594,480,654,3)),rp(fx,rArrow(326,378,274,378,0),{dash:'6 7'}),rp(fx,rArrow(300,620,344,700,-14),{c:'#C24300'})];},
+intro(r){r.box.forEach((b,i)=>draw(b,600,i*200));['t1','t2','t3','t5','t6'].forEach((k,i)=>show(r.q(k),500,250+i*200));r.arr.forEach((a,i)=>draw(a,500,1200+i*160));wipe(r.q('d'),1000,200);show(r.render,800,1500);show(r.q('rl'),500,2100);count(r.q('big'),151,1400);show(r.q('cap'),600,800);count(r.q('big2'),51,1400);show(r.q('cap2'),600,1000);set(r.q('st'),{transform:'rotate(1.6deg) translateY(-30px)'});tw(r.q('st'),{opacity:1,transform:'rotate(1.6deg) translateY(0)'},700,1500)},
+step:[]});
+
+/* 3 BOOK SOURCE */
+S.push({theme:'paper',ch:1,steps:4,
+notes:`<b>~20s.</b> Every shelf starts with a book record, so we needed a data source. <b>(→)</b> Open Library's cover images weren't reliable enough, and covers are central to the product. <b>(→)</b> Google Books' terms don't allow building our own catalogue from its data. <b>(→)</b> So it's ISBNdb, mapped into one response shape. <b>(→)</b> Open Library still handles author lookup, because it de-duplicates author names better.`,
+html:()=>`
+<div class="kick">chapter one · the catalogue</div>
+<h2 class="ttl">Every shelf starts with a book record.</h2>
+<div class="cardx" style="left:96px;top:220px;width:432px;height:400px;transform:rotate(-1.2deg)"><h3>Open Library</h3><p>Cover images weren't reliable enough, and fields came back inconsistent.</p><div class="src">openlibrary.org</div></div>
+<div class="cardx" style="left:584px;top:228px;width:432px;height:400px;transform:rotate(.8deg)"><h3>Google Books</h3><p>Its terms of use didn't allow building a persistent catalogue from its data.</p><div class="src">Google Books API</div></div>
+<div class="cardx" style="left:1072px;top:220px;width:432px;height:400px;transform:rotate(-.6deg)"><h3>ISBNdb</h3><p>Live search by title, author or ISBN, mapped into one shape. Anything missing stays null.</p><div class="src">api2.isbndb.com</div></div>
+<svg class="fx" viewBox="0 0 1600 900" style="color:#C24300"></svg>
+${A('n1',120,650,400,'covers matter most to us','hand wipe','font-size:34px')}
+${A('n2',608,658,400,'terms of use','hand wipe','font-size:34px')}
+${A('n3',1100,650,420,'✓ our shared catalogue','hand wipe','font-size:34px')}
+${A('n4',260,742,1100,'Open Library kept one job: author lookup. It de-duplicates author names better than ISBNdb.','hand wipe','font-size:34px;color:#3B342E')}`,
+init(r){const fx=r.fx;seed=31;r.x1=rp(fx,rCross(124,256,380,330),{w:5});r.x2=rp(fx,rCross(612,264,380,330),{w:5});r.o3=rp(fx,rEll(1288,420,262,232),{w:4});r.a4=rp(fx,rArrow(250,770,200,690,-30),{c:'#3B342E'});},
+intro(){},
+step:[r=>{draw(r.x1,700);wipe(r.q('n1'),800,400)},r=>{draw(r.x2,700);wipe(r.q('n2'),700,400)},r=>{draw(r.o3,1000);wipe(r.q('n3'),800,600)},r=>{draw(r.a4,600);wipe(r.q('n4'),1300,300)}]});
+
+/* 4 SHARED CATALOGUE */
+S.push({theme:'wood',ch:1,steps:4,
+notes:`<b>~25s.</b> <b>(→)</b> A search calls ISBNdb live and the results go straight back. None of it is stored. <b>(→)</b> When Reader A adds a book, the ISBN is normalised and one transaction upserts the shared book row, then creates A's own reading record and shelf placement. <b>(→)</b> When Reader B adds the same edition, the book row is reused and only B's reading record is new. <b>(→)</b> After that, catalogue reads never go back to ISBNdb. I also added a batched backfill that fills in missing page counts, publishers and publication dates without ever overwriting data.`,
+html:()=>`
+<div class="kick">the catalogue</div>
+<h2 class="ttl">Search is borrowed. <i>Adding a book makes it ours.</i></h2>
+<svg class="wires" viewBox="0 0 1600 900">
+${W('a2api','M326 330 C 430 330, 420 450, 520 450')}${W('api2a','M520 470 C 410 470, 440 352, 326 352')}${W('b2api','M326 652 C 430 652, 420 500, 520 500')}
+${W('api2i','M780 440 C 900 440, 1010 245, 1150 245')}${W('i2api','M1150 268 C 1010 268, 910 462, 780 462')}
+${W('api2bk','M780 478 C 880 478, 940 488, 1030 488')}${W('api2ub','M780 496 C 900 496, 930 640, 1030 640')}${W('api2sb','M780 506 C 960 560, 1220 548, 1300 600')}
+</svg>
+${N('A','n-client',96,288,230,84,'Reader A','web / mobile')}
+${N('B','n-client',96,610,230,84,'Reader B','web / mobile')}
+${N('api','n-api',520,420,260,104,'Shelves API','books.service')}
+${N('isb','n-ext',1150,196,330,100,'ISBNdb','external · live search')}
+<div class="abs" style="left:1000px;top:380px;width:504px;height:430px;border-radius:18px;border:1.5px solid rgba(243,235,221,.2);z-index:2"><div class="mono" style="position:absolute;left:16px;top:-12px;background:#2F241F;padding:0 8px;font-size:14px;color:rgba(243,235,221,.7)">PostgreSQL · shelves schema</div></div>
+<div class="tbl" style="left:1030px;top:428px;width:444px;height:118px"><div class="h">books · shared catalogue</div><div class="row hid" data-k="bk">Things Fall Apart · isbn 9780385474542</div></div>
+<div class="tbl" style="left:1030px;top:572px;width:212px;height:210px"><div class="h">user_books</div><div class="row hid" data-k="ua">A · reading</div><div class="row hid" data-k="ub">B · to read</div></div>
+<div class="tbl" style="left:1262px;top:572px;width:212px;height:210px"><div class="h">shelf_books</div><div class="row hid" data-k="sa">A · on a shelf</div></div>
+<div class="abs hid" data-k="res" style="left:110px;top:394px;width:300px;z-index:4">
+  <div class="row" style="background:rgba(243,235,221,.12);font:400 14px JetBrains Mono">Things Fall Apart · Anchor</div>
+  <div class="row" style="background:rgba(243,235,221,.08);font:400 14px JetBrains Mono">Things Fall Apart · Penguin</div>
+  <div class="row" style="background:rgba(243,235,221,.05);font:400 14px JetBrains Mono">… up to 10 candidates</div>
+  <div class="hand" style="position:absolute;right:-30px;top:-18px;font-size:30px;transform:rotate(-8deg)">not stored</div></div>
+${A('norm',540,330,520,'<span class="hand" style="font-size:28px">normalise</span>  <span class="mono" style="font-size:16px">978-0-385-47454-2 → 9780385474542</span>','hid')}
+${A('reuse',1180,402,300,'reused, not copied','hand hid','font-size:30px;text-align:right')}
+${A('notes',96,732,880,'<div>· catalogue reads never call ISBNdb again</div><div>· a batched backfill fills page count, publisher and date. It never overwrites.</div>','hand wipe','font-size:29px;color:#F2C9A8')}
+<svg class="fx" viewBox="0 0 1600 900"></svg>
+<div class="abs mono" style="left:1000px;top:826px;font-size:13px;color:rgba(243,235,221,.45);z-index:4">illustrative rows</div>`,
+init(r){r.ring=sv('rect',{x:1036,y:460,width:432,height:36,rx:8,fill:'none',stroke:'#F2A06C','stroke-width':3,style:'opacity:0'},r.fx)},
+intro(){},
+step:[r=>{const fx=r.fx;chain([[r.w('a2api'),{fx,label:'GET /books/search?title=…',keep:.2}],[r.w('api2i'),{fx,dur:800,keep:.2}],[r.w('i2api'),{fx,dur:800,keep:.2,label:'ISBNdb results'}],[r.w('api2a'),{fx,dur:800,keep:.2,label:'mapped, nullable fields'}]],()=>show(r.q('res'),500))},
+ r=>{const fx=r.fx;chain([[r.w('a2api'),{fx,label:'POST · add book',keep:.2}]],()=>{show(r.q('norm'),400);packet(r.w('api2bk'),{fx,dur:900,keep:.2,label:'upsert on ISBN',delay:500,onDone:()=>show(r.q('bk'))});packet(r.w('api2ub'),{fx,dur:900,keep:.2,delay:1300,onDone:()=>show(r.q('ua'))});packet(r.w('api2sb'),{fx,dur:1000,keep:.2,delay:1700,onDone:()=>show(r.q('sa'))})})},
+ r=>{const fx=r.fx;chain([[r.w('b2api'),{fx,label:'POST · add same edition',keep:.2}],[r.w('api2bk'),{fx,dur:800,keep:.2}]],()=>{set(r.ring,{opacity:1});tw(r.ring,{opacity:0},1400,400);show(r.q('reuse'),500);packet(r.w('api2ub'),{fx,dur:900,keep:.2,delay:300,onDone:()=>show(r.q('ub'))})})},
+ r=>{wipe(r.q('notes'),1600)}]});
+
+/* 5 AUTHOR SEARCH + GEMINI */
+const EDS=[['Things Fall Apart','en','Anchor',1994,'#B5651D',0],['Arrow of God','en','Anchor',1989,'#7A8B3A',1],['Things Fall Apart','en','Penguin',2006,null,1],['No Longer at Ease','en','Anchor',1994,null,1],["Le monde s'effondre",'fr','Présence Africaine',1972,'#2F6F8F',1],['Things Fall Apart','en','Heinemann',1996,null,0],['Arrow of God','en','Penguin',2010,null,0],['Things Fall Apart','en_US','Everyman',1992,'#8C2F39',0],['Anthills of the Savannah','en','Anchor',1988,'#C58B2A',1],['No Longer at Ease','en','Heinemann',1987,'#4B5D7A',0]];
+const ST=[[120,'GET /books/search','?author=Chinua Achebe'],[345,'ISBNdb','/author/{name}'],[570,'Gemini','groups by index'],[795,'validate','every index once'],[1020,'split','by language'],[1245,'merge','in code'],[1470,'client','one book per work']];
+const SLOT=i=>96+i*178;
+S.push({theme:'navy',ch:1,steps:6,
+notes:`<b>~45s. Main animation.</b> Author search is where ISBNdb gets messy. <b>(→)</b> It lists every edition separately, so one author page can show the same novel five times. <b>(→)</b> I send Gemini a numbered summary of each edition, never the full records, at temperature 0, with a JSON schema for the response and a 15-second timeout. <b>(→)</b> Gemini replies with numbers only: which index to keep, and which are duplicates. <b>(→)</b> The server checks those groups. Every index has to exist and appear only once. Anything Gemini missed is kept as its own book. If anything else is wrong, or Gemini is down, we serve the raw page. <b>(→)</b> A translation is a separate work, so any group that mixes languages gets split. <b>(→)</b> The merge happens in code: the kept edition borrows a missing synopsis or cover from a duplicate, and the results keep ISBNdb's order. The editions on screen are illustrative.`,
+html:()=>`
+<div class="kick">the catalogue · author search</div>
+<h2 class="ttl" style="font-size:50px">Gemini answers in numbers. <i>The merge happens in code.</i></h2>
+<svg class="wires" viewBox="0 0 1600 900"><path data-k="strip" d="M120 238 L1470 238" fill="none" stroke="rgba(243,235,221,.28)" stroke-width="2"/>
+<path class="wire" data-k="bypass" d="M345 230 C 600 168, 1220 168, 1470 230" style="stroke:none"/>
+${ST.map(([x],i)=>`<circle data-k="st${i}" cx="${x}" cy="238" r="8" fill="#1C1F33" stroke="rgba(243,235,221,.6)" stroke-width="2"/>`).join('')}</svg>
+${ST.map(([x,a,b],i)=>`<div class="abs mono" style="left:${x-90}px;top:256px;width:180px;text-align:center;z-index:3;font-size:14px;line-height:1.35;color:rgba(243,235,221,.82)"><b style="font-weight:500;color:#F6E7D3">${a}</b><br><span style="opacity:.7">${b}</span></div>`).join('')}
+${EDS.map(([t,l,p,y,c,s],i)=>`<div class="ed hid${l==='fr'?' fr':''}" data-k="e${i}" style="left:${SLOT(i%5)}px;top:${i<5?336:540}px"><div class="cv${c?'':' none'}" style="${c?`background:${c}`:''}" data-k="cv${i}"></div><div class="ix">#${i}</div><div class="tag" data-k="tg${i}"></div><div class="t">${t}</div><div class="m">${l} · ${p.length>9?p.slice(0,8)+'…':p} · ${y}</div><div class="s" data-k="sy${i}">synopsis ${s?'<b>✓</b>':'—'}</div></div>`).join('')}
+${[0,1,2,3,4].map(i=>`<div class="abs mono hid" data-k="gl${i}" style="left:${SLOT(i)}px;top:640px;width:170px;font-size:13.5px;line-height:1.4;color:rgba(243,235,221,.75);z-index:3"></div>`).join('')}
+<div class="panel" data-k="pn" style="left:1010px;top:336px;width:494px;height:470px"><h4>One author, one page</h4><p>The request asks for one page of an author's books.</p></div>
+<div class="abs hand hid" data-k="byl" style="left:500px;top:134px;width:740px;font-size:25px;text-align:center;z-index:4">no key · error · 15 s timeout · bad groups → raw page</div>
+<div class="abs mono" style="left:96px;top:826px;font-size:13px;color:rgba(243,235,221,.45);z-index:4">illustrative editions, not real ISBNdb output</div>
+<svg class="fx" viewBox="0 0 1600 900"><circle data-k="tok" cx="120" cy="238" r="11" fill="#E8662A"/><circle data-k="tokg" cx="120" cy="238" r="22" fill="#E8662A" opacity=".2"/></svg>`,
+init(r){r.at=0;r.goSt=(i)=>{const x=ST[i][0];tw(r.q('tok'),{transform:`translate(${x-120}px,0)`},900);tw(r.q('tokg'),{transform:`translate(${x-120}px,0)`},900);for(let k=0;k<=i;k++)tw(r.q('st'+k),{fill:'#E8662A'},400,700)};
+  r.pos=(i,x,y,d=800,delay=0,z)=>{const e=r.q('e'+i);tw(e,{left:x+'px',top:y+'px',...(z!=null?{zIndex:z}:{})},d,delay)};},
+intro(r){set(r.q('st0'),{fill:'#E8662A'})},
+step:[
+ r=>{r.goSt(1);swap(r.q('pn'),`<h4>ISBNdb lists every edition separately</h4><p>One page is 30 editions. Editions without an ISBN are dropped.</p><p>So the same novel turns up again and again: different formats, publishers and years.</p><div class="hand" style="font-size:32px;margin-top:18px">Things Fall Apart, ×5 on one page</div>`);EDS.forEach((e,i)=>{set(r.q('e'+i),{transform:'translateY(-40px) rotate('+(jit(4)).toFixed(1)+'deg)'});tw(r.q('e'+i),{opacity:1,transform:'translateY(0) rotate(0deg)'},600,400+i*90,'cubic-bezier(.3,1.3,.5,1)')})},
+ r=>{r.goSt(2);swap(r.q('pn'),`<h4>What Gemini sees</h4><pre>[{ "index": 0,
+   "title": "Things Fall Apart",
+   "authors": ["Chinua Achebe"],
+   "language": "en",
+   "publisher": "Anchor",
+   "date_published": "1994",
+   "has_cover": true,
+   "synopsis": "…first 300 chars…" },
+ … ]</pre><p class="mono" style="font-size:14px">temperature 0 · response forced to a JSON schema · one try, 15 s timeout</p>`)},
+ r=>{r.goSt(2);swap(r.q('pn'),`<h4>What Gemini says</h4><pre data-k="js" style="font-size:16px;color:#FFD3A8;min-height:150px"></pre><div class="hand" style="font-size:31px">numbers only. No book data comes back from the model.</div>`);after(300,()=>type(r.q('js'),'{"groups":[\n  {"keep":0,"duplicates":[2,5,7,4]},\n  {"keep":1,"duplicates":[6]},\n  {"keep":3,"duplicates":[9]},\n  {"keep":8,"duplicates":[]}\n]}',110));
+   const G=[[0,2,5,7,4],[1,6],[3,9],[8]];const slots=[0,1,2,4];G.forEach((g,gi)=>g.forEach((ix,k)=>r.pos(ix,SLOT(slots[gi])+k*7,400+k*9,900,1200+gi*120,20-k)));after(2000,()=>{[[0,'keep 0 · dupes 2 5 7 4'],[1,'keep 1 · dupes 6'],[2,'keep 3 · dupes 9'],[4,'keep 8']].forEach(([s,t])=>{const e=r.q('gl'+s);e.textContent=t;show(e,400)})})},
+ r=>{r.goSt(3);swap(r.q('pn'),`<h4>Validate before trusting</h4><p>✓ every index exists on this page</p><p>✓ no index sits in two groups</p><p>· an index Gemini left out becomes its own book</p><p>· anything else wrong: serve ISBNdb's raw page</p><div class="hand" style="font-size:29px;margin-top:10px">search never waits on a broken answer</div>`);const b=r.w('bypass');b.style.stroke='rgba(242,160,108,.75)';b.style.strokeDasharray='7 8';draw(b,1000,300);after(1400,()=>{b.style.transition='none';b.style.strokeDasharray='7 8';b.style.strokeDashoffset=0});show(r.q('byl'),500,900)},
+ r=>{r.goSt(4);swap(r.q('pn'),`<h4>Translations are separate works</h4><p>#4 is French, so the server splits that group by language. Each language keeps Gemini's pick, or its earliest edition.</p><p class="mono" style="font-size:14.5px">"en" and "en_US" match on the base tag, so #7 stays.</p>`);r.pos(4,SLOT(3),400,900,200,20);r.pos(8,SLOT(4),400,900,0,20);const g4=r.q('gl4'),g3=r.q('gl3');after(600,()=>{g3.textContent='fr · its own work';show(g3,400);g4.textContent='keep 8';show(g4,400);r.q('gl0').textContent='keep 0 · dupes 2 5 7'})},
+ r=>{r.goSt(6);swap(r.q('pn'),`<h4>Merge in code</h4><p>Every field comes from the kept edition. A missing synopsis, subjects or cover comes from the first duplicate that has one.</p><p>Works stay in ISBNdb's order.</p><div class="hand" style="font-size:34px;margin-top:14px">10 editions → 5 works</div>`);
+   [2,5,7,6,9].forEach((ix,k)=>{const e=r.q('e'+ix);const tgt={2:0,5:0,7:0,6:1,9:3}[ix];tw(e,{left:SLOT({0:0,1:1,3:2}[tgt])+'px',top:'400px',opacity:0},700,300+k*80)});
+   after(900,()=>{r.q('sy0').innerHTML='synopsis <b>✓</b>';const t0=r.q('tg0');t0.innerHTML='synopsis<br>from #2';show(t0,400);const c3=r.q('cv3');c3.classList.remove('none');tw(c3,{background:'#4B5D7A'},600);const t3=r.q('tg3');t3.innerHTML='cover<br>from #9';show(t3,400)});
+   after(1200,()=>{[0,1,2,3,4].forEach(i=>{const e=r.q('gl'+i);e.textContent=['Things Fall Apart','Arrow of God','No Longer at Ease',"Le monde s'effondre",'Anthills of the Savannah'][i];})})}
+]});
+
+/* 6 IMAGE PIPELINE */
+S.push({theme:'wood',ch:2,steps:5,
+notes:`<b>~40s.</b> <b>(→)</b> The client tells the API the filename, size (up to 10 MiB) and type. The API creates a pending asset row and returns a signed upload URL. <b>(→)</b> The image bytes go straight to Supabase Storage and never pass through an API request. <b>(→)</b> On upload-complete, the server fetches the source and hands it to Cloudinary. <b>(→)</b> Cloudinary makes two WebP files: a full image up to 1600 px and a thumbnail up to 480 px, with metadata stripped and no upscaling. We check both and write them back to Supabase. Resizing on our own server would add load we don't need, and keeping everything in Supabase means one home for all our assets. <b>(→)</b> The asset is marked done, the client gets one-week signed URLs, and the temporary files are cleaned up on a best-effort basis.`,
+html:()=>`
+<div class="kick">chapter two · media</div>
+<h2 class="ttl" style="font-size:52px;width:1408px">The server signs. Cloudinary resizes. <i>Supabase keeps.</i></h2>
+<svg class="wires" viewBox="0 0 1600 900">
+${W('c2a','M316 330 L500 330')}${W('a2c','M500 374 L316 374')}${W('a2d','M625 414 L625 470')}
+${W('c2s','M206 414 C 206 720, 760 730, 900 560')}
+${W('a2s','M750 322 L900 322')}${W('s2a','M900 366 L750 366')}
+${W('a2cl','M690 300 C 760 196, 1290 186, 1380 300')}${W('cl2a','M1400 300 C 1300 160, 740 170, 650 300')}
+</svg>
+${N('cl','n-client',96,300,220,114,'Client','web / mobile')}
+${N('api','n-api',500,300,250,114,'Shelves API','images.service')}
+<div class="node n-db" data-k="db" style="left:500px;top:470px;width:250px;height:100px"><b style="font-size:17px" class="mono">user_image_assets</b><div style="margin-top:10px"><span class="chip" data-k="stat" style="background:rgba(243,235,221,.1)">status: —</span></div></div>
+<div class="node n-ext" style="left:900px;top:250px;width:310px;height:410px"><b>Supabase Storage</b><small>UserImages · private bucket</small>
+  <div class="mono" style="margin-top:22px;font-size:14px;line-height:1.3;font-weight:400">
+   <div class="row hid" data-k="o1">user/…/k3f9.jpg <span style="opacity:.6">source</span></div>
+   <div class="row hid" data-k="o2">user/…/k3f9.webp <span style="opacity:.6">full</span></div>
+   <div class="row hid" data-k="o3">user/…/k3f9_thumbnail.webp</div></div></div>
+<div class="node n-ext" style="left:1290px;top:300px;width:214px;height:300px"><b>Cloudinary</b><small>processing only</small>
+  <div data-k="out" class="hid" style="margin-top:18px">
+   <div style="width:150px;height:96px;border-radius:6px;background:linear-gradient(140deg,#C9824F,#7A3F22);position:relative"><span class="mono" style="position:absolute;left:8px;bottom:6px;font-size:12.5px;color:#fff">≤1600 × 1600</span></div>
+   <div style="width:70px;height:46px;border-radius:5px;background:linear-gradient(140deg,#C9824F,#7A3F22);margin-top:10px;position:relative"><span class="mono" style="position:absolute;left:78px;top:14px;font-size:12.5px;color:var(--cream);white-space:nowrap">≤480 thumb</span></div>
+   <div class="mono" style="font-size:13px;font-weight:400;margin-top:12px;line-height:1.4;opacity:.85">WebP · quality 80<br>metadata stripped<br>never enlarged</div></div></div>
+${A('req',96,446,330,'<span class="chip">filename</span><span class="chip">bytes ≤ 10 MiB</span><span class="chip">jpeg · png · webp</span>','hid')}
+${A('skip',300,690,560,'image bytes skip our request path','hand wipe','font-size:32px')}
+${A('why1',96,760,780,'why not resize ourselves? <span style="color:#F3EBDD">unnecessary load on our server</span>','hand wipe','font-size:30px')}
+${A('why2',900,760,620,'why write back? <span style="color:#F3EBDD">one home for every asset</span>','hand wipe','font-size:30px')}
+${A('clean',1236,620,300,'cleanup is best-effort','hand hid','font-size:26px')}
+<svg class="fx" viewBox="0 0 1600 900"></svg>`,
+init(r){},intro(){},
+step:[
+ r=>{const fx=r.fx;show(r.q('req'),400);chain([[r.w('c2a'),{fx,label:'POST /api/v1/images',keep:.2}],[r.w('a2d'),{fx,dur:500,keep:.2,then:()=>{r.q('stat').textContent='status: pending'}}]],()=>packet(r.w('a2c'),{fx,dur:900,keep:.2,label:'assetId + signed upload URL',lx:-260,ly:24}))},
+ r=>{const fx=r.fx;tw(r.q('api'),{opacity:.35},500);tw(r.q('db'),{opacity:.35},500);packet(r.w('c2s'),{fx,shape:'bytes',color:'#D9A441',tc:'#D9A441',dur:1700,keep:.35,delay:300,onDone:()=>{show(r.q('o1'));tw(r.q('api'),{opacity:1},500,300);tw(r.q('db'),{opacity:1},500,300)}});wipe(r.q('skip'),1000,900)},
+ r=>{const fx=r.fx;chain([[r.w('c2a'),{fx,label:'POST /images/upload-complete',keep:.2}],[r.w('a2s'),{fx,dur:700,keep:.2,label:'download source'}],[r.w('s2a'),{fx,dur:700,shape:'bytes',color:'#D9A441',tc:'#D9A441',keep:.3}],[r.w('a2cl'),{fx,dur:1200,shape:'bytes',color:'#D9A441',tc:'#D9A441',keep:.3}]])},
+ r=>{const fx=r.fx;show(r.q('out'),600);chain([[r.w('cl2a'),{fx,dur:1200,shape:'bytes',color:'#D9A441',tc:'#D9A441',keep:.3,label:'2 × WebP, checked',delay:700}],[r.w('a2s'),{fx,dur:700,shape:'bytes',color:'#D9A441',tc:'#D9A441',keep:.3}]],()=>{show(r.q('o2'));show(r.q('o3'),500,200)});wipe(r.q('why1'),1100,600);wipe(r.q('why2'),1100,2200)},
+ r=>{const fx=r.fx;chain([[r.w('a2d'),{fx,dur:500,keep:.2,then:()=>{r.q('stat').textContent='status: done';tw(r.q('stat'),{background:'rgba(94,125,99,.6)'},400)}}],[r.w('a2c'),{fx,dur:900,keep:.2,label:'two signed URLs · 1 week',lx:-230,ly:24}]]);after(900,()=>{tw(r.q('o1'),{opacity:.25,textDecoration:'line-through'},600);show(r.q('clean'),500);tw(r.q('out'),{opacity:.25},600)})}
+]});
+
+/* 7 SHELF CUSTOMISATION (app mock) */
+const PHOTO="radial-gradient(circle at 72% 28%,rgba(255,232,196,.6),transparent 42%),repeating-linear-gradient(90deg,rgba(60,20,5,.07) 0 3px,transparent 3px 74px),linear-gradient(165deg,#DC9B6E 0%,#B8643C 55%,#8E4426 100%)";
+const SPINES=[['#7B2E2E',58,150],['#2E5E5A',44,170],['#C9A227',40,140],['#3A3F72',50,162],['#8C5A3C',46,150]];
+S.push({theme:'paper',ch:2,steps:3,
+notes:`<b>~20s.</b> This is the same pipeline in the app. <b>(→)</b> Open Uploads in Customise Shelf. <b>(→)</b> Drop an image in: it uploads, gets processed, and shows up in your uploads. <b>(→)</b> Pick it and the shelf changes. The shelf saves only the image's asset ID. Every time a shelf or post is read, the server looks the image up by ID and owner and signs fresh one-week URLs, so saved shelves never break when a URL expires.`,
+html:()=>`
+<div class="kick">media · shelf customisation</div>
+<h2 class="ttl">Make the shelf yours.</h2>
+<div class="mock" style="left:96px;top:168px;width:900px;height:640px;background:#F5EEDF">
+  <div style="position:absolute;left:0;top:0;width:220px;bottom:0;background:#fff;border-right:1px solid rgba(0,0,0,.07)">
+    <div style="padding:20px 18px;font:600 17px DM Sans;border-bottom:1px solid rgba(0,0,0,.07)">‹  Customize Shelf</div>
+    <div data-k="menu" style="padding:8px 0">${['Styles','Background','Panels','Objects','Lighting','Uploads'].map(t=>`<div style="padding:13px 22px;font:400 16px DM Sans;display:flex;justify-content:space-between">${t}<span style="opacity:.45">›</span></div>`).join('')}</div>
+    <div data-k="up" style="position:absolute;inset:62px 0 0 0;background:#fff;opacity:0;padding:14px 16px">
+      <div style="font:400 15px DM Sans;color:#555">← Uploads</div>
+      <div data-k="dz" style="margin-top:14px;height:118px;border:1.5px dashed rgba(0,0,0,.28);border-radius:12px;text-align:center;padding-top:30px;font:400 14px/1.4 DM Sans;color:#555">⇧<br>Drop an image, or click<br>to choose one</div>
+      <div data-k="pb" style="margin-top:14px;opacity:0"><div data-k="pbt" style="font:400 13px JetBrains Mono;color:#555">uploading…</div><div style="height:6px;border-radius:3px;background:#eee;margin-top:6px;overflow:hidden"><div data-k="pbf" style="height:100%;width:0;background:#C24300"></div></div></div>
+      <div data-k="th" style="margin-top:16px;width:84px;height:58px;border-radius:8px;opacity:0;background:${PHOTO};box-shadow:0 0 0 2px #fff,0 0 0 4px transparent"></div>
+    </div>
+  </div>
+  <div style="position:absolute;left:220px;right:0;top:0;height:62px;background:#F5EEDF;border-bottom:1px solid rgba(0,0,0,.06)"><div style="position:absolute;left:24px;top:12px;width:320px;height:38px;border-radius:19px;background:#fff;border:1px solid rgba(0,0,0,.12);font:400 14px DM Sans;color:#999;padding:10px 18px">Find book by title, author, or ISBN.</div></div>
+  <div style="position:absolute;left:256px;top:86px;font:600 38px Playfair Display">Fantasy</div><div style="position:absolute;left:258px;top:136px;font:400 15px DM Sans;color:#555">5 books</div>
+  <div data-k="saved" style="position:absolute;right:26px;top:96px;padding:8px 16px;border-radius:18px;background:#E9E3D6;font:500 14px DM Sans;color:#888">Saved</div>
+  <div style="position:absolute;left:256px;top:176px;width:610px;height:420px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 30% 20%,#33385E,#1E2140 70%)">
+    <div style="position:absolute;inset:0;background-image:radial-gradient(1.6px 1.6px at 12% 20%,#fff,transparent),radial-gradient(1.6px 1.6px at 70% 12%,#fff,transparent),radial-gradient(1.6px 1.6px at 40% 60%,#fff,transparent),radial-gradient(1.6px 1.6px at 85% 70%,#fff,transparent),radial-gradient(1.6px 1.6px at 22% 82%,#fff,transparent),radial-gradient(1.6px 1.6px at 58% 35%,#fff,transparent);opacity:.8"></div>
+    <div data-k="bg" style="position:absolute;inset:0;opacity:0;background:${PHOTO}"></div>
+    <div style="position:absolute;left:40px;right:40px;top:262px;height:18px;border-radius:3px;background:linear-gradient(#D49A5B,#9C6532);box-shadow:0 10px 18px -6px rgba(0,0,0,.5)"></div>
+    ${SPINES.map(([c,w,h],i)=>`<div style="position:absolute;left:${70+SPINES.slice(0,i).reduce((a,s)=>a+s[1]+4,0)}px;top:${262-h}px;width:${w}px;height:${h}px;background:${c};border-radius:3px 3px 1px 1px;box-shadow:inset -6px 0 0 rgba(0,0,0,.15)"></div>`).join('')}
+    <div style="position:absolute;left:420px;top:210px;width:30px;height:52px;border-radius:15px 15px 4px 4px;background:#6F8F62"></div><div style="position:absolute;left:414px;top:244px;width:42px;height:20px;background:#B5653A;border-radius:2px 2px 8px 8px"></div>
+  </div>
+</div>
+<div class="abs" data-k="file" style="left:430px;top:700px;width:220px;height:74px;border-radius:12px;background:#fff;box-shadow:0 16px 30px -16px rgba(0,0,0,.6);z-index:7;opacity:0;padding:10px;display:flex;gap:12px;align-items:center"><div style="width:72px;height:54px;border-radius:6px;background:${PHOTO}"></div><div class="mono" style="font-size:13px">terracotta.jpg</div></div>
+${CUR}
+${A('a1',1040,190,464,'<div style="font:600 24px DM Sans">1 · Ask for a signed upload URL</div><div class="mono" style="font-size:15px;color:var(--graphite);margin-top:8px">POST /api/v1/images</div>','hid')}
+${A('a2',1040,330,464,'<div style="font:600 24px DM Sans">2 · Bytes go straight to Storage</div><div class="body" style="font-size:19px;margin-top:6px;color:var(--ink2)">then upload-complete turns them into a full image and a thumbnail</div><div class="mono" style="font-size:15px;color:var(--graphite);margin-top:8px">POST /api/v1/images/upload-complete</div>','hid')}
+${A('a3',1040,520,464,'<div style="font:600 24px DM Sans">3 · The shelf keeps an asset ID, not a URL</div><div class="body" style="font-size:19px;margin-top:6px;color:var(--ink2)">Each shelf or post read looks the image up by ID <i>and</i> owner, then signs fresh one-week URLs. Customisation is validated on the server.</div>','hid')}
+<svg class="fx" viewBox="0 0 1600 900" style="color:#C24300"></svg>`,
+init(r){r.cur=r.q('cursor');set(r.cur,{left:'760px',top:'720px'});r.click=(x,y,d=0)=>{after(d,()=>{const g=r.q('ring');set(g,{left:x+'px',top:y+'px',opacity:.9,transform:'scale(.4)'});tw(g,{opacity:0,transform:'scale(1.3)'},500)})};r.mv=(x,y,d=700,dl=0)=>tw(r.cur,{left:x+'px',top:y+'px'},d,dl,'cubic-bezier(.45,.05,.25,1)')},
+intro(){},
+step:[
+ r=>{r.mv(170,488,900);r.click(178,492,950);after(1050,()=>{set(r.q('menu'),{opacity:.0});show(r.q('up'),300)});show(r.q('a1'),500,600)},
+ r=>{show(r.q('file'),300);r.mv(470,724,500);after(650,()=>{tw(r.q('file'),{left:'130px',top:'318px'},1000,0,'cubic-bezier(.45,.05,.25,1)');r.mv(170,342,1000)});
+   after(1750,()=>{hide(r.q('file'),250);tw(r.q('dz'),{borderColor:'#C24300',background:'rgba(194,67,0,.05)'},300);show(r.q('pb'),200);tw(r.q('pbf'),{width:'55%'},700,100)});
+   after(2600,()=>{r.q('pbt').textContent='processing…';tw(r.q('pbf'),{width:'100%'},800)});
+   after(3500,()=>{hide(r.q('pb'),300);show(r.q('th'),400);tw(r.q('dz'),{borderColor:'rgba(0,0,0,.28)',background:'transparent'},300)});show(r.q('a2'),500,1700)},
+ r=>{r.mv(150,476,700);r.click(154,480,750);after(800,()=>{tw(r.q('th'),{boxShadow:'0 0 0 2px #fff,0 0 0 4px #C24300'},200);tw(r.q('bg'),{opacity:1},1100);const s=r.q('saved');s.textContent='Saving…';tw(s,{background:'#C24300',color:'#fff'},300)});after(2200,()=>{const s=r.q('saved');s.textContent='Saved';tw(s,{background:'#E9E3D6',color:'#888'},400)});show(r.q('a3'),500,1200);r.mv(760,720,900,1600)}
+]});
+
+/* 8 AUDIO */
+S.push({theme:'grid',ch:2,steps:4,
+notes:`<b>~20s.</b> Background music. <b>(→)</b> Streaming integrations weren't realistic at our scale. Spotify's extended access now needs a registered organisation, at least 250,000 monthly active users and a review that can take up to six weeks. <b>(→)</b> YouTube Music and Apple Music were just as prohibitive to run. <b>(→)</b> So we serve curated, AI-generated tracks from a private Supabase bucket. One public endpoint lists them with 24-hour signed URLs, and the audio streams straight from Storage. <b>(→)</b> A shelf saves the track's filename, not the URL. On save it's checked against the bucket listing, cached for five minutes, and if Storage is down the shelf still saves.`,
+html:()=>`
+<div class="kick">media · background audio</div>
+<h2 class="ttl">Background audio, <i>without streaming integration.</i></h2>
+<div class="sticky" data-k="st" style="left:96px;top:214px;width:600px;height:470px;transform:rotate(-1.4deg)">
+  <div style="font:600 25px DM Sans">Spotify Web API · extended quota</div>
+  <div class="mono" style="font-size:14px;color:var(--graphite);margin-top:4px">criteria since 15 May 2025</div>
+  <div class="body" style="font-size:22px;line-height:1.75;margin-top:14px">· organisations only, not individuals<br>· a legally registered business<br>· a launched, live service<br>· at least <b data-k="mau">250,000</b> monthly active users<br>· available in key Spotify markets<br>· review can take up to six weeks</div>
+  <div class="mono" style="position:absolute;left:26px;bottom:16px;font-size:13px;color:var(--graphite)">developer.spotify.com · Quota modes</div></div>
+${A('yt',110,712,600,'YouTube Music, Apple Music: just as prohibitive to run at our scale','hand wipe','font-size:31px')}
+<svg class="wires" viewBox="0 0 1600 900">${W('c2a','M968 296 L1060 296')}${W('a2b','M1260 286 L1320 286')}${W('b2a','M1320 318 L1260 318')}${W('a2c','M1060 326 L968 326')}${W('b2c','M1412 470 C 1412 520, 880 520, 878 340')}</svg>
+${N('cl','n-ext',780,262,188,84,'Client','audio player')}
+${N('api','n-api',1060,262,200,84,'Shelves API','/audio-tracks')}
+<div class="node n-ext" style="left:1320px;top:226px;width:184px;height:244px"><b>AudioTracks</b><small>private bucket</small><div class="mono" style="font-size:13px;font-weight:400;line-height:1.7;margin-top:12px">rain-on-paper.mp3<br>late-library.mp3<br>quiet-chapter.mp3</div></div>
+${A('l1',780,372,520,'<span class="chip">GET /api/v1/audio-tracks · no auth</span><span class="chip">[{ name, url }] · signed 24 h</span>','hid')}
+${A('l2',900,520,460,'audio streams straight from Storage','hand hid','font-size:28px;text-align:center')}
+<div class="abs hid" data-k="sh" style="left:780px;top:590px;width:724px;z-index:4;background:#FFFBF2;border-radius:12px;padding:18px 22px;box-shadow:0 18px 30px -22px rgba(60,40,20,.6)"><div class="mono" style="font-size:15px;color:var(--graphite)">shelf customisation</div><div class="mono" style="font-size:20px;margin-top:6px">soundId: "rain-on-paper.mp3"</div><div class="body" style="font-size:18px;margin-top:8px;color:var(--ink2)">checked against the bucket listing (cached 5 min) · Storage down? the shelf still saves</div></div>
+${A('fn',1004,752,500,'the filename, not the expiring URL','hand wipe','font-size:28px;white-space:nowrap;text-align:right')}
+<div class="abs mono" style="left:1320px;top:478px;font-size:12.5px;color:var(--graphite);z-index:4">illustrative names</div>
+<svg class="fx" viewBox="0 0 1600 900"></svg>`,
+init(r){seed=81;const b=r.q('mau').getBoundingClientRect(),g=stage.getBoundingClientRect(),k=g.width/1600;const cx=(b.left+b.width/2-g.left)/k,cy=(b.top+b.height/2-g.top)/k,w=b.width/k;r.o=rp(r.fx,rEll(cx,cy,w/2+26,24),{c:'#C24300',w:3.4})},intro(){},
+step:[r=>{draw(r.o,900)},r=>{wipe(r.q('yt'),1200)},
+ r=>{const fx=r.fx;chain([[r.w('c2a'),{fx,dur:700,keep:.2,label:'GET /audio-tracks',ly:-40}],[r.w('a2b'),{fx,dur:500,keep:.2,label:'list',ly:-40}],[r.w('b2a'),{fx,dur:500,keep:.2}],[r.w('a2c'),{fx,dur:700,keep:.2,label:'sign each · 24 h',lx:-200,ly:22}]],()=>{show(r.q('l1'));packet(r.w('b2c'),{fx,shape:'bytes',color:'#D9A441',tc:'#D9A441',dur:1400,keep:.35,onDone:()=>show(r.q('l2'))})})},
+ r=>{show(r.q('sh'),600);wipe(r.q('fn'),900,500)}]});
+
+/* 9 ADMIN BOOTSTRAP */
+const IY=[222,412,602];
+S.push({theme:'wood',ch:3,steps:4,
+notes:`<b>~25s.</b> The first super-admin is created when the server starts, from one configured Supabase user ID. The tricky part is several instances starting at once. <b>(→)</b> Each one checks for an existing admin, then validates the ID: it must be a UUID, belong to a real Supabase user, and have a verified email. <b>(→)</b> All three ask Postgres for the same transaction-scoped advisory lock. Only one gets it. <b>(→)</b> That one re-checks, creates the super-admin and an audit record in the same transaction, and commits. <b>(→)</b> The others get the lock in turn, re-check, find the admin and skip. If anything fails, it's logged and the API still starts. Later admins are invited by email, and I built the resend for that too.`,
+html:()=>`
+<div class="kick">chapter three · admin</div>
+<h2 class="ttl">Three instances boot at once. <i>One super-admin.</i></h2>
+<svg class="wires" viewBox="0 0 1600 900">
+${IY.map((y,i)=>W('l'+i,`M536 ${y+70} C 580 ${y+70}, 540 312, 640 312`)+W('q'+i,`M536 ${y+86} C 590 ${y+86}, 560 400, 650 400`)+W('s'+i,`M300 ${y} C 420 ${150+i*12}, 1150 ${150+i*12}, 1300 222`)).join('')}
+</svg>
+${IY.map((y,i)=>`<div class="node n-db" data-k="i${i}" style="left:96px;top:${y}px;width:440px;height:156px"><b>instance ${i+1}</b><div class="log" data-k="lg${i}"><div>starting…</div></div></div>`).join('')}
+<div class="node n-db" style="left:640px;top:222px;width:520px;height:536px;background:#33271F"><b>PostgreSQL</b>
+  <div data-k="lock" style="margin-top:14px;border-radius:10px;padding:12px 14px;background:rgba(0,0,0,.25);display:flex;gap:14px;align-items:center">
+    <svg width="30" height="36" viewBox="0 0 30 36"><path data-k="shackle" d="M7 16 V10 a8 8 0 0 1 16 0 V16" fill="none" stroke="#F3EBDD" stroke-width="3"/><rect x="3" y="15" width="24" height="19" rx="4" fill="#F3EBDD" data-k="lockbody"/></svg>
+    <div><div class="mono" style="font-size:15px;font-weight:500">pg_advisory_xact_lock(926374091)</div><div class="mono" data-k="holder" style="font-size:14px;font-weight:400;opacity:.75;margin-top:4px">held by: nobody</div></div></div>
+  <div class="tbl" style="position:relative;margin-top:20px;background:rgba(0,0,0,.18)"><div class="h">admin_users</div><div class="row hid" data-k="r1">SUPER_ADMIN · ACTIVE · {BOOTSTRAP_ADMIN_UUID}</div></div>
+  <div class="tbl" style="position:relative;margin-top:16px;background:rgba(0,0,0,.18)"><div class="h">admin_audit_log</div><div class="row hid" data-k="r2">actor SYSTEM · INITIAL_ADMIN_BOOTSTRAP</div></div>
+  <div class="mono" style="position:absolute;left:18px;bottom:16px;font-size:13px;font-weight:400;opacity:.6">same transaction · READ COMMITTED</div></div>
+<div class="node n-ext" style="left:1230px;top:222px;width:274px;height:120px"><b>Supabase Auth</b><small>getUserById(…)</small></div>
+<div class="abs" style="left:1236px;top:370px;width:270px;z-index:4;font:400 20px/2 DM Sans">${['a valid UUID','an existing Auth user','a verified email'].map((t,i)=>`<div data-k="c${i}" class="hid"><span style="color:#8FBF94">✓</span> ${t}</div>`).join('')}</div>
+${A('foot',96,792,1400,'any failure is logged, and the API still starts · later admins are invited by email, with resend','hand wipe','font-size:30px')}
+<svg class="fx" viewBox="0 0 1600 900"></svg>`,
+init(r){r.log=(i,t,c)=>{const l=r.q('lg'+i);const d=document.createElement('div');d.textContent=t;if(c)d.style.color=c;l.appendChild(d);while(l.children.length>4)l.firstChild.remove();if(!E.instant){d.style.opacity=0;tw(d,{opacity:1},300)}};},
+intro(){},
+step:[
+ r=>{const fx=r.fx;[0,1,2].forEach(i=>{r.log(i,'admin exists? none');packet(r.w('s'+i),{fx,dur:1300,delay:500+i*120,keep:.15,label:i===0?'validate BOOTSTRAP_ADMIN_UUID':'',onDone:()=>{if(i===2){[0,1,2].forEach(k=>show(r.q('c'+k),400,k*250))}r.log(i,'UUID ok · user ok · email verified')}})})},
+ r=>{const fx=r.fx;[0,1,2].forEach(i=>{packet(r.w('l'+i),{fx,dur:900+i*260,keep:.18,onDone:()=>{if(i===0){r.q('holder').textContent='held by: instance 1';tw(r.q('lockbody'),{fill:'#E8662A'},300);tw(r.q('i0'),{boxShadow:'0 0 0 2px #E8662A'},300);r.log(0,'lock acquired','#F2A06C')}else r.log(i,'waiting for lock…','rgba(243,235,221,.55)')}})})},
+ r=>{const fx=r.fx;r.log(0,'re-check: none');packet(r.w('q0'),{fx,dur:800,keep:.2,label:'INSERT admin + audit',onDone:()=>{show(r.q('r1'),400);show(r.q('r2'),400,250);after(700,()=>{r.log(0,'Bootstrap admin successfully created','#8FBF94');r.q('holder').textContent='held by: nobody (committed)';tw(r.q('lockbody'),{fill:'#F3EBDD'},300);tw(r.q('i0'),{boxShadow:'0 0 0 0 transparent'},300)})}})},
+ r=>{const fx=r.fx;[1,2].forEach((i,k)=>{after(k*1500,()=>{r.q('holder').textContent='held by: instance '+(i+1);tw(r.q('lockbody'),{fill:'#E8662A'},200);r.log(i,'lock acquired','#F2A06C');packet(r.w('q'+i),{fx,dur:700,keep:.15,label:'re-check',onDone:()=>{r.log(i,'Admin user already exists, skipping bootstrap','#C9BBA8');r.q('holder').textContent='held by: nobody';tw(r.q('lockbody'),{fill:'#F3EBDD'},200)}})})});wipe(r.q('foot'),1400,3000)}
+]});
+
+/* 10 REPORT ASSIGNMENT */
+const DESK=[['Ada','1st',true],['Bisi','2nd',false],['Chidi','3rd',true],['Dayo','4th',true]];
+const DX=i=>520+i*250;
+const ITEMS=[['contact message','#C24300'],['feedback','#D9A441'],['post report','#5E7D63'],['post report','#5E7D63'],['feedback','#D9A441']];
+S.push({theme:'paper',ch:3,steps:4,
+notes:`<b>~25s.</b> Contact messages, feedback and post reports are assigned automatically, round-robin. A single cursor row records the last admin who got one. <b>(→)</b> Inside the transaction that creates the message, we lock that row with SELECT … FOR UPDATE and move on to the next admin, ordered by when they joined. <b>(→)</b> Inactive admins are skipped. <b>(→)</b> It wraps around. <b>(→)</b> Because the row is locked, two reports arriving together queue up rather than going to the same admin. Admins can also reassign by hand, but only to active admins, and filter by assignee.`,
+html:()=>`
+<div class="kick">admin · moderation</div>
+<h2 class="ttl">Every report lands on someone's desk.</h2>
+<div class="abs hand" style="left:104px;top:182px;font-size:30px;color:var(--graphite);z-index:4">incoming</div>
+${ITEMS.map(([t,c],i)=>`<div class="item" data-k="it${i}" style="left:110px;top:${236+i*64}px;--c:${c}">${t}</div>`).join('')}
+<div class="abs" style="left:520px;top:182px;width:730px;height:130px;z-index:3;border-radius:14px;background:#FFFBF2;border:1.5px solid rgba(31,27,24,.16);padding:16px 20px">
+  <div class="mono" style="font-size:15px;color:var(--graphite)">shelves.last_assigned_admin</div>
+  <div class="mono" style="font-size:21px;margin-top:10px">id 1 · last_assigned_admin_id → <b data-k="cur" style="color:var(--ember)">Dayo</b></div>
+  <div class="mono hid" data-k="lk" style="position:absolute;right:18px;top:16px;font-size:14px;padding:5px 9px;border-radius:6px;background:var(--ember);color:#fff">🔒 FOR UPDATE</div></div>
+<pre class="abs mono" style="left:1276px;top:182px;width:240px;margin:0;font-size:13px;line-height:1.5;color:var(--ink2);z-index:3">SELECT last_assigned_admin_id
+FROM shelves.last_assigned_admin
+WHERE id = 1
+FOR UPDATE</pre>
+${DESK.map(([n,o,on],i)=>`<div class="desk${on?'':' off'}" style="left:${DX(i)}px;top:400px"><h5>${n}</h5><div class="sub">joined ${o}${on?'':' · INACTIVE'}</div></div>`).join('')}
+<svg class="fx" viewBox="0 0 1600 900"><path data-k="ptr" d="M0 0 L-12 -18 L12 -18 Z" fill="#C24300" style="transform:translate(${DX(3)+115}px,390px)"/></svg>
+${A('skip',DX(1)+20,350,220,'skipped: inactive','hand hid','font-size:28px')}
+${A('nt',96,600,390,'<div>· runs inside the transaction that creates the message</div><div style="margin-top:8px">· manual reassignment: active admins only</div><div style="margin-top:8px">· filter by assignee, update status</div>','hand wipe','font-size:27px;color:#3B342E')}
+<div class="abs mono" style="left:520px;top:792px;font-size:13px;color:var(--graphite);z-index:4">illustrative names · admins ordered by created_at</div>`,
+init(r){r.n=[0,0,0,0];r.cursor=3;r.ptr=r.q('ptr');r.give=(it,d,delay=0,skip)=>{after(delay,()=>{const lk=r.q('lk');show(lk,200);const go=()=>{set(r.ptr,{});r.ptr.style.transition=E.instant?'none':'transform .5s cubic-bezier(.3,1.3,.5,1)';r.ptr.style.transform=`translate(${DX(d)+115}px,390px)`;r.q('cur').textContent=DESK[d][0];const e=r.q('it'+it);tw(e,{left:(DX(d)+15)+'px',top:(470+r.n[d]*58)+'px'},800,250,'cubic-bezier(.45,.05,.25,1)');r.n[d]++;after(1000,()=>hide(lk,200))};if(skip){r.ptr.style.transition=E.instant?'none':'transform .45s';r.ptr.style.transform=`translate(${DX(1)+115}px,390px)`;show(r.q('skip'),300);after(800,go)}else go()})}},
+intro(){},
+step:[r=>r.give(0,0),r=>r.give(1,2,0,true),r=>{hide(r.q('skip'),300);r.give(2,3)},r=>{r.give(3,0);r.give(4,2,1300);wipe(r.q('nt'),1500,2000)}]});
+
+/* 11 AUTH */
+S.push({theme:'grid',ch:4,steps:0,
+notes:`<b>~15s.</b> Auth, briefly. The redirect after email confirmation is configurable, with callbacks for the mobile app. Mobile sign-ups verify with a one-time code. Password reset only works in a recovery session, or for accounts with no password yet. Changing your email needs your password plus a code sent to both the old and the new address, with five wrong guesses allowed.`,
+html:()=>`
+<div class="kick">auth</div>
+<h2 class="ttl">Auth, on one page.</h2>
+${[[96,200,'Email confirmation','A configurable redirect after confirming, with callbacks for the mobile app.'],[820,200,'Mobile sign-up','Mobile sign-ups verify with a one-time code sent by email.'],[96,520,'Password reset','Only inside a recovery session, or for accounts that have no password yet.'],[820,520,'Changing email','Re-enter your password, then confirm a code sent to the old and the new address. Five wrong codes ends the attempt. Codes, not links: one flow for web and mobile.']].map(([x,y,h,p],i)=>`<div class="abs hid" data-k="c${i}" style="left:${x+200}px;top:${y+40}px;width:${i===3?470:450}px;z-index:4"><div style="font:600 28px DM Sans">${h}</div><div class="body" style="font-size:21px;margin-top:10px;color:var(--ink2)">${p}</div></div>`).join('')}
+<svg class="fx" viewBox="0 0 1600 900" style="color:#3B342E"></svg>`,
+init(r){const fx=r.fx;seed=113;r.f=[[96,200],[820,200],[96,520],[820,520]].map(([x,y])=>rp(fx,rRect(x,y,684,276,1.8),{w:2}));
+  const dd=[];
+  dd.push(rp(fx,rRect(130,262,120,80,1.4)+' '+rLine(130,262,190,306,1.2)+' '+rLine(190,306,250,262,1.2)+' '+rArrow(250,360,290,410,6,10)+' '+rArrow(190,360,170,420,-6,10),{c:'#C24300'}));
+  dd.push(rp(fx,rRect(870,240,84,150,1.4)+' '+rLine(890,365,934,365,1)+' '+[0,1,2,3,4,5].map(k=>rEll(886+k*11,312,3,3,1)).join(' '),{c:'#C24300'}));
+  dd.push(rp(fx,rEll(165,620,30,30)+' '+rLine(195,620,270,620,1.2)+' '+rLine(248,620,248,642,1)+' '+rLine(262,620,262,636,1),{c:'#C24300'}));
+  dd.push(rp(fx,rRect(856,560,104,68,1.3)+' '+rLine(856,560,908,598,1)+' '+rLine(908,598,960,560,1)+' '+rRect(880,660,104,68,1.3)+' '+rLine(880,660,932,698,1)+' '+rLine(932,698,984,660,1),{c:'#C24300'}));
+  r.dd=dd;},
+intro(r){r.f.forEach((p,i)=>draw(p,600,i*120));r.dd.forEach((p,i)=>draw(p,900,400+i*150));[0,1,2,3].forEach(i=>show(r.q('c'+i),500,300+i*150))},
+step:[]});
+
+/* 11b NOTIFICATION DATA FLOW (whiteboard sketch) */
+function hach(x,y,w,h,gap=11){let d='';for(let k=-h;k<w;k+=gap){const t0=Math.max(0,-k),t1=Math.min(h,w-k);if(t1<=t0)continue;d+=rLine(x+k+t0,y+h-t0,x+k+t1,y+h-t1,1.2)+' '}return d}
+S.push({theme:'board',ch:5,steps:4,
+notes:`<b>~35s.</b> Here's what happens behind a like. <b>(→)</b> Ada likes your post. The request is authenticated, then one transaction starts: it locks the pair of users and checks, with a shared lock on the post, that Ada can still see it. <b>(→)</b> The like is inserted with skip-duplicates, so liking twice does nothing. Only a new like on someone else's post writes a notification row, in the same transaction, so a like and its notification commit together or not at all. <b>(→)</b> When you open the bell, one request counts your unread notifications and reads the newest page, keyset-paginated on created_at and id. <b>(→)</b> Opening it marks that one read. Read time is set with COALESCE, so repeating the call keeps the first time.`,
+html:()=>`
+<div class="kick">social · a like, from tap to bell</div>
+<h2 class="ttl">How a notification travels.</h2>
+<svg class="wires" viewBox="0 0 1600 900">
+${W('a2p','M296 270 C 380 270, 400 420, 470 420')}${W('p2po','M700 412 C 790 412, 820 300, 900 300')}${W('po2h','M1162 300 L1206 300')}
+${W('h2d','M1340 346 C 1340 400, 1290 430, 1236 462')}${W('d2n','M1180 526 L1180 596')}
+${W('y2p','M296 650 C 380 650, 400 470, 470 470')}${W('p2n','M700 470 C 790 470, 820 650, 900 650')}${W('n2p','M900 690 C 790 690, 770 500, 700 500')}${W('p2y','M470 500 C 400 500, 380 690, 296 690')}
+</svg>
+<div class="xl" style="left:96px;top:236px;width:200px">ada<small>taps ♥ on your post</small></div>
+<div class="xl" style="left:96px;top:614px;width:200px">you<small>open the bell</small></div>
+<div class="abs hid" data-k="bdg" style="left:262px;top:600px;z-index:6;width:30px;height:30px;border-radius:15px;background:#C24300;color:#fff;font:700 17px/30px Kalam;text-align:center">1</div>
+<div class="xl" style="left:470px;top:400px;width:230px;color:#fff">Shelves API<small style="color:#fff;background:none;font-weight:500" data-k="auth">requireAuth</small></div>
+<div class="abs xk" style="left:880px;top:212px;font-size:20px;color:#1E1E1E;font-weight:700;z-index:4">PostgreSQL · one transaction</div>
+<div class="xl" style="left:900px;top:268px;width:262px">posts<small>can ada see it? FOR SHARE</small></div>
+<div class="xl" style="left:1206px;top:268px;width:270px">post_highlights<small>INSERT · skipDuplicates</small></div>
+<div class="xl" style="left:1100px;top:460px;width:160px;font-size:17px;line-height:1.1">new like?<br>not your own?</div>
+<div class="abs mono hid" data-k="cnt" style="left:1360px;top:362px;z-index:5;font-size:15px;padding:4px 8px;border-radius:6px;background:#E7F0E5;color:#2F5C36">count: 1</div>
+<div class="abs" style="left:900px;top:600px;width:570px;z-index:4"><div class="xl" style="position:static;text-align:left">user_notifications</div>
+ <div class="mono hid" data-k="row" style="margin-top:12px;font-size:15px;background:#FFF1E6;border:2px solid #C24300;color:#1E1E1E;font-weight:500;border-radius:8px;padding:9px 12px">POST_LIKE · actor ada → recipient you · read_at <b data-k="ra">null</b></div></div>
+<div class="abs mono hid" data-k="commit" style="left:1310px;top:536px;z-index:6;font-size:20px;font-weight:500;color:#C24300;border:2.5px solid #C24300;border-radius:6px;padding:3px 10px;transform:rotate(-8deg)">COMMIT</div>
+${A('no',880,494,220,'no → nothing written','hand wipe','font-family:Kalam;font-size:20px;color:#1E1E1E;font-weight:700;white-space:nowrap')}
+${A('n1',96,770,800,'like and notification commit together, or not at all','hand wipe','font-family:Kalam;font-size:26px')}
+${A('resp',470,560,440,'<span class="chip" style="background:#EEF2F8"><b style="font-weight:500;color:#1E1E1E">{ unreadCount, notifications, nextCursor }</b></span><div class="xk" style="font-size:18px;margin-top:6px;color:#1E1E1E;font-weight:700">newest first · keyset on (created_at, id)</div>','hid')}
+${A('coal',910,706,570,'read_at = COALESCE(read_at, now()) · repeats keep the first time','mono hid','font-size:14.5px;color:#1E1E1E;font-weight:700')}
+<svg class="fx" viewBox="0 0 1600 900"></svg>`,
+init(r){const fx=r.el.querySelector('svg.wires');seed=211;const ink='#1E1E1E';
+  const box=(x,y,w,h,fill,c=ink)=>{const g=sv('g',{},fx);g.style.opacity=0;if(fill)sv('path',{d:hach(x,y,w,h),fill:'none',stroke:fill,'stroke-width':1.3,opacity:.45,'stroke-linecap':'round'},g);sv('path',{d:rRect(x,y,w,h,1.8),fill:'none',stroke:c,'stroke-width':2.2,'stroke-linecap':'round'},g);return g};
+  r.b=[box(96,220,200,104,'#F4B48A'),box(96,600,200,104,'#9DB7DE'),box(470,380,230,120,'#C24300')];
+  r.b[2].insertBefore(sv('rect',{x:470,y:380,width:230,height:120,rx:6,fill:'#C24300',opacity:.85}),r.b[2].firstChild);
+  r.db=rp(fx,rRect(866,204,632,550,2.4),{dash:'10 9',c:'#1E1E1E',w:2.4});
+  r.t=[box(900,256,262,92,'#D7CFC2'),box(1206,256,270,92,'#D7CFC2'),box(900,596,570,100,'#D7CFC2')];
+  r.dia=rp(fx,rLine(1180,430,1260,478,1.5)+' '+rLine(1260,478,1180,526,1.5)+' '+rLine(1180,526,1100,478,1.5)+' '+rLine(1100,478,1180,430,1.5),{c:ink,w:2.2});
+  r.noA=rp(fx,rArrow(1100,478,1060,478,0,12),{c:'#1E1E1E',w:2.4});},
+intro(r){[...r.b,...r.t].forEach((g,i)=>tw(g,{opacity:1},500,i*120));draw(r.db,900,300)},
+step:[
+ r=>{const fx=r.fx;chain([[r.w('a2p'),{fx,label:'POST /posts/:id/highlight',keep:.75}]],()=>{r.q('auth').textContent='requireAuth ✓';packet(r.w('p2po'),{fx,dur:900,keep:.75,label:'BEGIN · lock user pair'})})},
+ r=>{const fx=r.fx;chain([[r.w('po2h'),{fx,dur:600,keep:.75}]],()=>{show(r.q('cnt'),300);draw(r.dia,700);packet(r.w('h2d'),{fx,dur:700,keep:.75,delay:300,onDone:()=>{draw(r.noA,400);wipe(r.q('no'),600);packet(r.w('d2n'),{fx,dur:600,keep:.75,label:'yes → INSERT',onDone:()=>{show(r.q('row'),400);set(r.q('commit'),{transform:'rotate(-8deg) scale(1.6)'});tw(r.q('commit'),{opacity:1,transform:'rotate(-8deg) scale(1)'},400,300,'cubic-bezier(.3,1.5,.5,1)');wipe(r.q('n1'),1000,700)}})}})})},
+ r=>{const fx=r.fx;chain([[r.w('y2p'),{fx,label:'GET /users/me/notifications',keep:.75}],[r.w('p2n'),{fx,dur:800,keep:.75,label:'count unread + newest page'}],[r.w('n2p'),{fx,dur:800,keep:.75}],[r.w('p2y'),{fx,dur:800,keep:.75}]],()=>{show(r.q('resp'),400);tw(r.q('bdg'),{opacity:1},400)})},
+ r=>{const fx=r.fx;chain([[r.w('y2p'),{fx,label:'PATCH /me/notifications/:id/read',keep:.75}],[r.w('p2n'),{fx,dur:800,keep:.75}]],()=>{r.q('ra').textContent='now';tw(r.q('row'),{background:'#F3F1EC'},400);show(r.q('coal'),400);hide(r.q('bdg'),300)})}
+]});
+
+/* 12 NOTIFICATIONS */
+S.push({theme:'paper',ch:5,steps:3,
+notes:`<b>~20s.</b> Notifications. <b>(→)</b> When someone likes your post, a notification row is written for you. Likes, comments, follows and message requests all create one, but commenting on your own post doesn't notify you. <b>(→)</b> The list is newest first, with keyset pagination on created_at and id, and an unread count that covers every page. <b>(→)</b> You can mark one notification as read, or everything up to a timestamp, and the first read time is kept. Along the way I also built highlights, author linking, one-level replies to thoughts, book notes, and saved theme and onboarding state.`,
+html:()=>`
+<div class="kick">chapter four · social</div>
+<h2 class="ttl">Notifications.</h2>
+<div class="abs hand" style="left:104px;top:170px;font-size:28px;color:var(--graphite);z-index:4">ada's screen</div>
+<div class="mock" style="left:96px;top:210px;width:520px;height:520px">
+  <div style="padding:20px 22px 0;display:flex;gap:12px;align-items:center"><div style="width:40px;height:40px;border-radius:50%;background:#F4E3D6;color:#C24300;font:600 15px/40px DM Sans;text-align:center">YO</div><div style="font:600 16px DM Sans">you <span style="font-weight:400;color:#888">· 2d</span></div></div>
+  <div style="padding:10px 22px;font:400 15px DM Sans;color:#555">First shelf.</div>
+  <div style="margin:4px 22px;height:300px;border-radius:12px;overflow:hidden;position:relative;background:linear-gradient(180deg,#4A3529,#2B1F19)">
+   <div style="position:absolute;left:30px;right:30px;top:204px;height:14px;background:#1d1612;box-shadow:0 8px 14px -4px rgba(0,0,0,.6)"></div>
+   ${SPINES.slice(0,4).map(([c,w,h],i)=>`<div style="position:absolute;left:${84+i*62}px;top:${204-h*.9}px;width:${w}px;height:${h*.9}px;background:${c};border-radius:3px"></div>`).join('')}
+   <div style="position:absolute;left:0;right:0;bottom:0;height:62px;background:#3A2C25;color:#fff;padding:12px 22px;font:600 15px DM Sans">Nigerian Novels<div style="font:400 12.5px DM Sans;opacity:.75;margin-top:2px">4 books</div></div></div>
+  <div style="padding:16px 22px;display:flex;gap:26px;align-items:center;font:400 15px DM Sans;color:#555">
+   <span style="display:flex;gap:8px;align-items:center"><svg width="22" height="20" viewBox="0 0 24 22"><path data-k="heart" d="M12 21 C 4 15 1 11 1 7 A5.5 5.5 0 0 1 12 4.5 A5.5 5.5 0 0 1 23 7 C 23 11 20 15 12 21 Z" fill="none" stroke="#555" stroke-width="2"/></svg><b data-k="lc" style="font-weight:400">1</b></span><span>💬 2</span></div></div>
+<div class="abs hand" style="left:690px;top:170px;font-size:28px;color:var(--graphite);z-index:4">your screen</div>
+<div class="mock" style="left:680px;top:210px;width:500px;height:470px;background:#F5EEDF">
+  <div style="height:64px;display:flex;justify-content:flex-end;align-items:center;gap:18px;padding-right:20px">
+    <div style="position:relative"><svg width="24" height="26" viewBox="0 0 24 26"><path d="M12 2 C7 2 5 6 5 10 V15 L2.5 19 H21.5 L19 15 V10 C19 6 17 2 12 2 Z M9 21 a3 3 0 0 0 6 0" fill="none" stroke="#333" stroke-width="1.8"/></svg><div data-k="badge" style="position:absolute;right:-8px;top:-6px;min-width:19px;height:19px;border-radius:10px;background:#C24300;color:#fff;font:600 12px/19px DM Sans;text-align:center;opacity:0;transform:scale(.3)">1</div></div>
+    <div style="width:120px;height:40px;border-radius:20px;background:#fff;font:500 14px/40px DM Sans;text-align:center">you ▾</div></div>
+  <div data-k="dd" style="position:absolute;left:24px;right:24px;top:70px;border-radius:16px;background:#fff;box-shadow:0 20px 40px -20px rgba(0,0,0,.4);padding:18px 18px 10px;opacity:0;transform:translateY(-10px)">
+    <div style="font:600 19px DM Sans;margin-bottom:8px">Notifications</div>
+    <div data-k="new" style="padding:12px 10px;border-radius:10px;background:rgba(194,67,0,.07);display:flex;justify-content:space-between;align-items:center;opacity:0;max-height:0;overflow:hidden"><div><div style="font:500 16px DM Sans">ada liked your post</div><div style="font:400 13px DM Sans;color:#888;margin-top:3px">now</div></div><div data-k="dot" style="width:10px;height:10px;border-radius:50%;background:#C24300"></div></div>
+    <div style="padding:12px 10px"><div style="font:400 16px DM Sans">tobi started following you</div><div style="font:400 13px DM Sans;color:#888;margin-top:3px">2d</div></div>
+    <div style="padding:12px 10px"><div style="font:400 16px DM Sans">kemi left a thought on your post</div><div style="font:400 13px DM Sans;color:#888;margin-top:3px">5d</div></div>
+    <div style="padding:10px;display:flex;justify-content:space-between;font:500 14px DM Sans;color:#555"><span>See all</span><span style="color:#888">Notification settings</span></div></div></div>
+${CUR}
+<svg class="fx" viewBox="0 0 1600 900"><path class="wire" data-k="arc" d="M130 640 C 300 860, 880 860, 1030 250" style="stroke:none"/></svg>
+${A('n1',1220,210,290,'<div style="font:600 21px DM Sans">Written when it happens</div><div class="body" style="font-size:18px;margin-top:6px;color:var(--ink2)">post likes, comments, follows, message requests. Commenting on your own post doesn’t notify you.</div>','hid')}
+${A('n2',1220,410,290,'<div style="font:600 21px DM Sans">Read newest first</div><div class="body" style="font-size:18px;margin-top:6px;color:var(--ink2)">keyset pages on <span class="mono" style="font-size:15px">(created_at, id)</span>, with an unread count across every page</div>','hid')}
+${A('n3',1220,600,290,'<div style="font:600 21px DM Sans">Marked read</div><div class="body" style="font-size:18px;margin-top:6px;color:var(--ink2)">one at a time, or all up to a timestamp. The first read time is kept.</div>','hid')}
+<div class="abs body hid" data-k="also" style="left:96px;top:772px;width:1400px;z-index:4;font-size:19px;color:var(--ink2)"><span class="hand" style="font-size:28px">also mine, briefly:</span> highlights on books and shelves · author linking · one-level replies to thoughts · notes on books · saved theme and onboarding · profile post and shelf counts</div>
+<div class="abs mono" style="left:680px;top:690px;font-size:13px;color:var(--graphite);z-index:4">illustrative names</div>`,
+init(r){r.cur=r.q('cursor');set(r.cur,{left:'440px',top:'640px'});r.mv=(x,y,d=700,dl=0)=>tw(r.cur,{left:x+'px',top:y+'px'},d,dl,'cubic-bezier(.45,.05,.25,1)');r.click=(x,y,d=0)=>after(d,()=>{const g=r.q('ring');set(g,{left:x+'px',top:y+'px',opacity:.9,transform:'scale(.4)'});tw(g,{opacity:0,transform:'scale(1.3)'},500)})},
+intro(){},
+step:[
+ r=>{r.mv(124,636,700);r.click(129,640,750);after(800,()=>{const h=r.q('heart');h.setAttribute('fill','#C24300');h.setAttribute('stroke','#C24300');r.q('lc').textContent='2';if(!E.instant){h.parentNode.style.transition='transform .3s cubic-bezier(.3,1.6,.5,1)';h.parentNode.style.transform='scale(1.35)';after(300,()=>h.parentNode.style.transform='scale(1)')}packet(r.q('arc'),{fx:r.fx,dur:1400,keep:0,label:'notification row',onDone:()=>tw(r.q('badge'),{opacity:1,transform:'scale(1)'},400,0,'cubic-bezier(.3,1.6,.5,1)')})});show(r.q('n1'),500,1200)},
+ r=>{r.mv(1024,238,900);r.click(1030,242,950);after(1000,()=>{tw(r.q('dd'),{opacity:1,transform:'translateY(0)'},400);tw(r.q('new'),{opacity:1,maxHeight:'80px'},600,300)});show(r.q('n2'),500,1000)},
+ r=>{r.mv(894,351,600);r.click(900,355,650);after(700,()=>{hide(r.q('dot'),300);tw(r.q('new'),{background:'rgba(0,0,0,0)'},400);tw(r.q('badge'),{opacity:0,transform:'scale(.3)'},300)});show(r.q('n3'),500,700);show(r.q('also'),700,1600)}
+]});
+
+/* 13 THANK YOU */
+S.push({theme:'wood',ch:-1,steps:0,
+notes:`<b>~10s.</b> That's the live Stacks feed, captured this morning. Thank you. Happy to take questions on any of these.`,
+html:()=>`
+<style>@keyframes feed{from{transform:translateY(0)}to{transform:translateY(-1901px)}}@keyframes drift{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}</style>
+<div class="z" style="z-index:1;pointer-events:none;background:radial-gradient(520px 420px at 1220px 430px,rgba(232,102,42,.20),transparent 70%),radial-gradient(420px 300px at 180px 140px,rgba(217,164,65,.08),transparent 70%)"></div>
+<svg class="z" viewBox="0 0 1600 900" style="z-index:1;pointer-events:none">
+ <path d="M40 120 C 300 40, 620 150, 900 90 S 1400 20, 1580 70" fill="none" stroke="rgba(243,235,221,.13)" stroke-width="1.6" stroke-dasharray="3 7"/>
+ <path d="M-20 560 C 220 520, 520 600, 760 540 S 900 420, 960 400" fill="none" stroke="rgba(243,235,221,.11)" stroke-width="1.6" stroke-dasharray="3 7"/>
+ <circle cx="620" cy="118" r="6" fill="#E8662A" opacity=".55" style="animation:drift 5s ease-in-out infinite"/><circle cx="620" cy="118" r="16" fill="#E8662A" opacity=".12"/>
+ <circle cx="760" cy="540" r="5" fill="#D9A441" opacity=".5" style="animation:drift 6s ease-in-out 1s infinite"/>
+ ${[[880,250],[1540,140],[860,780],[60,330],[930,470]].map(([x,y],i)=>`<g opacity="${.16+i%3*.05}" transform="translate(${x} ${y}) rotate(${i*17})"><path d="M-7 0 L7 0 M0 -7 L0 7" stroke="#F2A06C" stroke-width="1.8" stroke-linecap="round"/></g>`).join('')}
+ <g opacity=".3">
+  <rect x="96" y="812" width="760" height="7" rx="2" fill="#8A6A50"/>
+  ${[[34,70,'#C24300'],[26,58,'#D9A441'],[38,78,'#5E7D63'],[22,52,'#F3EBDD'],[30,66,'#3A4270'],[40,74,'#8C4A2F'],[24,60,'#C24300'],[34,80,'#D9A441'],[28,56,'#5E7D63'],[36,70,'#8C4A2F'],[22,64,'#F3EBDD'],[32,72,'#3A4270'],[26,58,'#C24300'],[38,76,'#5E7D63'],[30,62,'#D9A441']].reduce((a,[w,h,c])=>{a.s+=`<rect x="${a.x}" y="${812-h}" width="${w}" height="${h}" rx="2" fill="${c}"/>`;a.x+=w+5;return a},{x:120,s:''}).s}
+  <rect x="672" y="738" width="30" height="74" rx="2" fill="#5E7D63" transform="rotate(16 702 812)"/>
+ </g>
+</svg>
+<h2 class="abs" style="left:96px;top:200px;margin:0;font:500 168px/.95 'Playfair Display',serif;font-style:italic;letter-spacing:-.03em;z-index:3;color:#F7EEDF">Thank<br>you.</h2>
+<div class="abs hand wipe" data-k="h" style="left:102px;top:600px;width:760px;font-size:36px;z-index:4">the live Stacks feed preview →</div>
+<div class="abs mono" style="left:102px;top:666px;font-size:18px;z-index:3;color:rgba(243,235,221,.6)">shelves-app-one.vercel.app</div>
+<div class="abs" style="left:960px;top:50px;width:520px;height:740px;border-radius:14px;overflow:hidden;z-index:3;background:#fff;box-shadow:0 40px 80px -30px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.08)">
+  <div style="height:44px;background:#EDE5D6;display:flex;align-items:center;gap:8px;padding-left:16px"><span style="width:11px;height:11px;border-radius:50%;background:#E0675A"></span><span style="width:11px;height:11px;border-radius:50%;background:#E3B341"></span><span style="width:11px;height:11px;border-radius:50%;background:#5FB35F"></span><span class="mono" style="margin-left:14px;font-size:12.5px;color:#7a6f63;background:#F7F2E8;border-radius:6px;padding:4px 12px">shelves-app-one.vercel.app · Stacks</span></div>
+  <div style="position:absolute;top:44px;left:0;right:0;bottom:0;overflow:hidden"><img src="assets/feed.jpg" alt="The Stacks feed in the Shelves app, scrolling" style="width:520px;display:block;animation:feed 75s linear 1.2s infinite alternate"></div></div>`,
+init(r){},intro(r){wipe(r.q('h'),1100,700)},step:[]});
+
+/* ---------- engine ---------- */
+const stage=document.getElementById('stage'),host=document.getElementById('slides'),rail=document.getElementById('rail'),chap=document.getElementById('chap'),num=document.getElementById('num'),notes=document.getElementById('notes'),hint=document.getElementById('hint');
+S.forEach(d=>{d.el=document.createElement('section');d.el.className='slide '+d.theme;host.appendChild(d.el)});
+CH.forEach(([n,c],i)=>{const s=document.createElement('div');s.className='sp';s.style.background=c;s.style.height=(34+(i*7)%22)+'px';s.title=n;rail.appendChild(s)});
+let cur=0,st=0;
+function build(i){const d=S[i];d.el.innerHTML=d.html();const r={el:d.el,q:k=>d.el.querySelector(`[data-k="${k}"]`),w:k=>d.el.querySelector(`svg [data-k="${k}"]`)};r.fx=d.el.querySelector('svg.fx');d.r=r;d.init&&d.init(r);return r}
+function mount(i,target,play){flush();S.forEach((d,k)=>d.el.classList.toggle('on',k===i));const d=S[i];const r=build(i);
+  if(play){d.intro&&d.intro(r)}else{E.instant=true;d.intro&&d.intro(r);for(let k=0;k<target;k++)d.step[k](r);E.instant=false}
+  cur=i;st=play?0:target;chrome()}
+function chrome(){const d=S[cur];stage.classList.toggle('dark',d.theme==='wood'||d.theme==='navy');[...rail.querySelectorAll('.sp')].forEach((s,k)=>s.classList.toggle('on',k===d.ch));chap.textContent=d.ch>=0?CH[d.ch][0]:'';num.textContent=`${cur+1} / ${S.length}${d.steps?`  ·  step ${st}/${d.steps}`:''}`;notes.innerHTML=d.notes||'';try{history.replaceState(null,'','#slide-'+(cur+1))}catch(e){}}
+function next(){flush();const d=S[cur];if(st<d.steps){st++;d.step[st-1](d.r);chrome()}else if(cur<S.length-1)mount(cur+1,0,true)}
+function prev(){flush();if(st>0)mount(cur,st-1,false);else if(cur>0)mount(cur-1,S[cur-1].steps,false)}
+function fit(){const s=Math.min(innerWidth/1600,innerHeight/900);stage.style.transform=`translate(-50%,-50%) scale(${s})`}
+addEventListener('resize',fit);fit();
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key;
+  if(['ArrowRight',' ','PageDown','Enter','ArrowDown'].includes(k)){e.preventDefault();next()}
+  else if(['ArrowLeft','PageUp','Backspace','ArrowUp'].includes(k)){e.preventDefault();prev()}
+  else if(k==='n'||k==='N')notes.classList.toggle('on');
+  else if(k==='f'||k==='F'){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(err){}}
+  else if(k==='Home')mount(0,0,true);else if(k==='End')mount(S.length-1,0,true)});
+const click=e=>{if(e.target.closest('a'))return;const x=e.clientX/innerWidth;x<.2?prev():next()};
+stage.addEventListener('click',click);document.getElementById('tap').addEventListener('click',click);
+setTimeout(()=>hint.style.opacity=0,6000);
+const m=/^#slide-(\d+)$/.exec(location.hash);const start=m?Math.min(S.length,Math.max(1,+m[1]))-1:0;
+const go=()=>mount(start,0,true);
+(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(go,go);
+window.__deck={next,prev,mount,S,flush};
+}
+</script>
+</body>
+</html>
